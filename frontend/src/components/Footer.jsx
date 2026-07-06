@@ -35,7 +35,7 @@ const Footer = () => {
           {/* Brand Info */}
           <div className="space-y-6">
             <Link to="/" className="flex items-center gap-2 group">
-              <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-600/20 group-hover:rotate-12 transition-transform duration-300">
+              <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center shadow-lg shadow-indigo-600/20 group-hover:rotate-12 transition-transform duration-300">
                 <span className="text-white font-black text-xl">S</span>
               </div>
               <span className="text-2xl font-display font-black tracking-tighter">
@@ -106,10 +106,10 @@ const Footer = () => {
                 <input 
                   type="email" 
                   placeholder="Email của bạn" 
-                  className="w-full bg-slate-800 border-none rounded-xl py-3 px-4 text-sm focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
+                  className="w-full bg-slate-800 border-none rounded-lg py-3 px-4 text-sm focus:ring-2 focus:ring-indigo-600 outline-none transition-all"
                 />
               </div>
-              <button className="bg-indigo-600 hover:bg-indigo-700 py-3 rounded-xl font-bold tracking-wide transition-all shadow-lg shadow-indigo-600/20 active:scale-95">
+              <button className="bg-indigo-600 hover:bg-indigo-700 py-3 rounded-lg font-bold tracking-wide transition-all shadow-lg shadow-indigo-600/20 active:scale-95">
                 Đăng Ký Ngay
               </button>
             </div>

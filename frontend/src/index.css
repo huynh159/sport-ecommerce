@@ -34,19 +34,19 @@
   }
 
   .btn-primary {
-    @apply px-6 py-2.5 bg-primary text-white rounded-full font-semibold 
+    @apply px-6 py-2.5 bg-primary text-white rounded-lg font-semibold 
            transition-all duration-300 hover:bg-primary-dark hover:shadow-lg 
            active:scale-95 flex items-center justify-center gap-2;
   }
 
   .btn-accent {
-    @apply px-6 py-2.5 bg-accent text-white rounded-full font-semibold 
+    @apply px-6 py-2.5 bg-accent text-white rounded-lg font-semibold 
            transition-all duration-300 hover:bg-accent-dark hover:shadow-lg 
            active:scale-95 flex items-center justify-center gap-2;
   }
 
   .card-premium {
-    @apply bg-white rounded-2xl shadow-sm border border-slate-100 p-6 
+    @apply bg-white rounded-lg shadow-sm border border-slate-100 p-6 
            transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
   }
 }

@@ -228,7 +228,7 @@ const ProductDetail = () => {
       <div className="flex flex-col md:flex-row gap-12">
         {/* Cột Trái: Ảnh Sản phẩm */}
         <div className="w-full md:w-1/2">
-          <div className="bg-gray-100 rounded-2xl h-96 w-full overflow-hidden flex items-center justify-center mb-4">
+          <div className="bg-gray-100 rounded-lg h-96 w-full overflow-hidden flex items-center justify-center mb-4">
             {activeImage ? (
               <img src={activeImage} alt={product.name} className="w-full h-full object-contain" />
             ) : (
@@ -274,7 +274,7 @@ const ProductDetail = () => {
             <span className="text-gray-600">Đã bán {totalSold}</span>
           </div>
 
-          <div className="bg-gray-50/80 p-5 rounded-xl mb-6 border border-gray-100">
+          <div className="bg-gray-50/80 p-5 rounded-lg mb-6 border border-gray-100">
              {currentSalePrice ? (
                  <div className="flex items-end gap-3">
                      <span className="text-gray-400 line-through text-lg">{currentPrice.toLocaleString('vi-VN')} ₫</span>
@@ -378,7 +378,7 @@ const ProductDetail = () => {
             <div className="flex gap-4">
               <button
                 onClick={handleChat}
-                className="flex-1 flex items-center justify-center py-3.5 rounded-xl text-blue-600 font-bold border-2 border-blue-600 hover:bg-blue-50 transition-colors"
+                className="flex-1 flex items-center justify-center py-3.5 rounded-lg text-blue-600 font-bold border-2 border-blue-600 hover:bg-blue-50 transition-colors"
               >
                 <MessageCircle className="w-6 h-6 mr-2" />
                 Nhắn tin
@@ -386,7 +386,7 @@ const ProductDetail = () => {
               <button
                 onClick={handleAddToCart}
                 disabled={addingToCart || currentStock === 0}
-                className={`flex-1 flex items-center justify-center py-3.5 rounded-xl font-bold text-white transition-colors shadow-md ${
+                className={`flex-1 flex items-center justify-center py-3.5 rounded-lg font-bold text-white transition-colors shadow-md ${
                   currentStock === 0 ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-500 hover:bg-blue-600'
                 }`}
               >
@@ -397,7 +397,7 @@ const ProductDetail = () => {
             <button
               onClick={handleBuyNow}
               disabled={addingToCart || currentStock === 0}
-              className={`w-full flex items-center justify-center py-4 rounded-xl text-lg font-bold text-white transition-colors shadow-md ${
+              className={`w-full flex items-center justify-center py-4 rounded-lg text-lg font-bold text-white transition-colors shadow-md ${
                 currentStock === 0 ? 'bg-gray-400 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600'
               }`}
             >
@@ -412,7 +412,7 @@ const ProductDetail = () => {
       <div className="mt-16 pt-10 border-t border-gray-100">
         <h2 className="text-2xl font-bold text-gray-900 mb-8">Đánh Giá Sản Phẩm</h2>
 
-        <div className="bg-gray-50/50 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row gap-8 mb-8 border border-gray-100">
+        <div className="bg-gray-50/50 rounded-lg p-6 md:p-8 flex flex-col md:flex-row gap-8 mb-8 border border-gray-100">
           <div className="md:w-1/4 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-gray-200 pb-6 md:pb-0">
             <span className="text-5xl font-extrabold text-yellow-500 mb-2">{averageRating.toFixed(1)}</span>
             {renderStars(averageRating, 'w-6 h-6')}

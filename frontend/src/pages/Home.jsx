@@ -133,7 +133,7 @@ const Home = () => {
       className="group relative flex flex-col h-full"
     >
       <Link to={`/product/${product.id}`} className="block flex-1">
-        <div className="aspect-[4/5] rounded-[2rem] overflow-hidden bg-slate-100 relative mb-6">
+        <div className="aspect-[4/5] rounded-lg overflow-hidden bg-slate-100 relative mb-6">
           <img 
             src={product.imageUrl || `https://picsum.photos/seed/${product.id}/400/500`}
             alt={product.name}
@@ -145,13 +145,13 @@ const Home = () => {
           {/* Floating Badge */}
           {product.similarity ? (
             <div className="absolute top-4 right-4 z-20">
-              <span className="bg-indigo-600 text-white text-[10px] font-black px-3 py-1.5 rounded-full shadow-xl">
+               <span className="bg-indigo-600 text-white text-[10px] font-black px-3 py-1.5 rounded-md shadow-xl">
                 {Math.round(product.similarity * 100)}% MATCH
               </span>
             </div>
           ) : product.isPinned ? (
             <div className="absolute top-4 left-4 z-20">
-              <span className="bg-amber-500 text-white text-[10px] font-black px-3 py-1.5 rounded-full shadow-xl flex items-center gap-1">
+               <span className="bg-amber-500 text-white text-[10px] font-black px-3 py-1.5 rounded-md shadow-xl flex items-center gap-1">
                 <Flame className="w-3 h-3" /> HOT
               </span>
             </div>
@@ -159,14 +159,14 @@ const Home = () => {
 
           {!product.similarity && (
             <div className="absolute top-4 right-4 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button className="w-10 h-10 rounded-full bg-white text-slate-900 flex items-center justify-center shadow-xl hover:bg-indigo-600 hover:text-white transition-all">
+               <button className="w-10 h-10 rounded-lg bg-white text-slate-900 flex items-center justify-center shadow-xl hover:bg-indigo-600 hover:text-white transition-all">
                 <ShoppingCart className="w-4 h-4" />
               </button>
             </div>
           )}
           
           <div className="absolute bottom-6 left-6 right-6 z-20 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
-            <button className="w-full py-3 bg-white text-slate-900 font-bold rounded-xl text-sm shadow-xl">
+               <button className="w-full py-3 bg-white text-slate-900 font-bold rounded-lg text-sm shadow-xl">
               Chi Tiết Sản Phẩm
             </button>
           </div>
@@ -198,7 +198,7 @@ const Home = () => {
     <motion.div initial="hidden" animate="visible" variants={containerVariants} className="space-y-16 pb-20">
       
       {/* Hero Section - Redesigned */}
-      <section className="relative rounded-[2.5rem] overflow-hidden group">
+      <section className="relative rounded-xl overflow-hidden group">
         <div className="absolute inset-0 bg-gradient-to-r from-indigo-950 via-indigo-900/90 to-transparent z-10" />
         <img 
           src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop" 
@@ -209,7 +209,7 @@ const Home = () => {
           <motion.div 
             initial={{ opacity: 0, x: -30 }} 
             animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-3 bg-white/10 backdrop-blur-md px-4 py-2 rounded-full border border-white/20"
+             className="flex items-center gap-3 bg-white/10 backdrop-blur-md px-4 py-2 rounded-md border border-white/20"
           >
             <Flame className="w-4 h-4 text-amber-400" />
             <span className="text-white text-xs font-black uppercase tracking-[0.2em]">New Season Arrival</span>
@@ -243,7 +243,7 @@ const Home = () => {
             <button className="btn-accent !px-10 !py-4 text-lg shadow-2xl shadow-amber-500/30">
               Mua Sắm Ngay <ShoppingBag className="w-5 h-5" />
             </button>
-            <button className="px-10 py-4 rounded-full border border-white/30 text-white font-bold hover:bg-white hover:text-indigo-900 transition-all">
+             <button className="px-10 py-4 rounded-lg border border-white/30 text-white font-bold hover:bg-white hover:text-indigo-900 transition-all">
               Bộ Sưu Tập
             </button>
           </motion.div>
@@ -251,8 +251,8 @@ const Home = () => {
         
         {/* Abstract Floating Stats */}
         <div className="absolute right-20 bottom-20 z-20 hidden lg:flex flex-col gap-4">
-          <div className="glass p-6 rounded-3xl flex items-center gap-4 animate-bounce-slow">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500 flex items-center justify-center text-white shadow-lg">
+           <div className="glass p-6 rounded-lg flex items-center gap-4 animate-bounce-slow">
+             <div className="w-12 h-12 rounded-lg bg-amber-500 flex items-center justify-center text-white shadow-lg">
               <Trophy className="w-6 h-6" />
             </div>
             <div>
@@ -287,7 +287,7 @@ const Home = () => {
               value={searchInput}
               onChange={e => setSearchInput(e.target.value)}
               placeholder={aiMode ? "AI đang lắng nghe bạn..." : "Bạn đang tìm giày, bóng, hay tạ?"}
-              className={`w-full bg-white border-none rounded-2xl py-4 pl-14 pr-24 shadow-lg shadow-slate-100/50 outline-none focus:ring-2 transition-all font-medium ${
+              className={`w-full bg-white border-none rounded-lg py-4 pl-14 pr-24 shadow-lg shadow-slate-100/50 outline-none focus:ring-2 transition-all font-medium ${
                 aiMode ? 'ring-indigo-500/30' : 'focus:ring-indigo-500/20'
               }`}
             />
@@ -295,12 +295,12 @@ const Home = () => {
               <button 
                 type="button"
                 onClick={() => setAiMode(!aiMode)}
-                className={`p-2 rounded-xl transition-all ${aiMode ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600'}`}
+                 className={`p-2 rounded-md transition-all ${aiMode ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600'}`}
                 title="AI Search Mode"
               >
                 <Sparkles className="w-4 h-4" />
               </button>
-              <button type="submit" className="bg-slate-900 text-white px-5 py-2 rounded-xl text-sm font-bold hover:bg-slate-800 transition-colors">
+               <button type="submit" className="bg-slate-900 text-white px-5 py-2 rounded-lg text-sm font-bold hover:bg-slate-800 transition-colors">
                 Tìm
               </button>
             </div>
@@ -311,8 +311,8 @@ const Home = () => {
         <div className="flex items-center gap-3 overflow-x-auto pb-4 custom-scrollbar no-scrollbar">
           <button 
             onClick={() => setSelectedCategory(null)}
-            className={`flex items-center gap-2 px-6 py-3 rounded-2xl whitespace-nowrap font-bold text-sm transition-all ${
-              !selectedCategory ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20' : 'bg-white text-slate-500 border border-slate-100 hover:bg-slate-50'
+             className={`flex items-center gap-2 px-6 py-3 rounded-lg whitespace-nowrap font-bold text-sm transition-all ${
+               !selectedCategory ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20' : 'bg-white text-slate-500 border border-slate-100 hover:bg-slate-50'
             }`}
           >
             <Activity className="w-4 h-4" /> Tất Cả
@@ -321,8 +321,8 @@ const Home = () => {
             <button 
               key={cat.id}
               onClick={() => handleCategoryClick(cat.id)}
-              className={`flex items-center gap-2 px-6 py-3 rounded-2xl whitespace-nowrap font-bold text-sm transition-all ${
-                selectedCategory === cat.id ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20' : 'bg-white text-slate-500 border border-slate-100 hover:bg-slate-50'
+               className={`flex items-center gap-2 px-6 py-3 rounded-lg whitespace-nowrap font-bold text-sm transition-all ${
+                 selectedCategory === cat.id ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20' : 'bg-white text-slate-500 border border-slate-100 hover:bg-slate-50'
               }`}
             >
               {cat.name}
@@ -336,7 +336,7 @@ const Home = () => {
         <section className="space-y-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center font-bold">
+               <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center font-bold">
                 <Flame className="w-5 h-5" />
               </div>
               <h3 className="text-xl font-black text-slate-800 uppercase tracking-widest">Sản Phẩm Nổi Bật</h3>
@@ -357,13 +357,13 @@ const Home = () => {
       <section className="space-y-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+             <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
               {products.length}
             </div>
             <h3 className="text-xl font-black text-slate-800 uppercase tracking-widest">Sản Phẩm Đề Xuất</h3>
           </div>
           <div className="flex items-center gap-2">
-            <button className="w-10 h-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-slate-400 hover:text-indigo-600 transition-colors">
+             <button className="w-10 h-10 rounded-lg bg-white border border-slate-100 flex items-center justify-center text-slate-400 hover:text-indigo-600 transition-colors">
               <Filter className="w-4 h-4" />
             </button>
           </div>
@@ -373,7 +373,7 @@ const Home = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="space-y-4">
-                <div className="aspect-[4/5] bg-slate-100 animate-pulse rounded-3xl" />
+                 <div className="aspect-[4/5] bg-slate-100 animate-pulse rounded-lg" />
                 <div className="h-4 bg-slate-100 animate-pulse rounded w-3/4" />
                 <div className="h-4 bg-slate-100 animate-pulse rounded w-1/4" />
               </div>
@@ -395,7 +395,7 @@ const Home = () => {
         {/* Empty State */}
         {!loading && products.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mb-6">
+             <div className="w-24 h-24 bg-slate-50 rounded-lg flex items-center justify-center mb-6">
               <Search className="w-12 h-12 text-slate-200" />
             </div>
             <h3 className="text-2xl font-black text-slate-800">Oops! Không tìm thấy gì cả</h3>
@@ -414,7 +414,7 @@ const Home = () => {
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <div className="px-6 h-12 rounded-2xl bg-white border border-slate-100 flex items-center justify-center font-bold text-slate-800 text-sm">
+           <div className="px-6 h-12 rounded-lg bg-white border border-slate-100 flex items-center justify-center font-bold text-slate-800 text-sm">
             Trang {currentPage + 1} / {totalPages}
           </div>
           <button 
@@ -428,7 +428,7 @@ const Home = () => {
       )}
 
       {/* Newsletter Section */}
-      <section className="bg-indigo-600 rounded-[3rem] p-12 lg:p-20 relative overflow-hidden">
+      <section className="bg-indigo-600 rounded-xl p-12 lg:p-20 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500 rounded-full -mr-32 -mt-32 blur-3xl opacity-50" />
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-700 rounded-full -ml-32 -mb-32 blur-3xl opacity-50" />
         
@@ -443,9 +443,9 @@ const Home = () => {
             <input 
               type="email" 
               placeholder="Nhập email của bạn..." 
-              className="flex-1 bg-white/10 border border-white/20 rounded-2xl px-6 py-4 text-white placeholder-indigo-200 outline-none focus:ring-2 focus:ring-white/30 transition-all"
+              className="flex-1 bg-white/10 border border-white/20 rounded-lg px-6 py-4 text-white placeholder-indigo-200 outline-none focus:ring-2 focus:ring-white/30 transition-all"
             />
-            <button className="bg-white text-indigo-600 px-8 py-4 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-amber-400 hover:text-slate-900 transition-all shadow-2xl">
+             <button className="bg-white text-indigo-600 px-8 py-4 rounded-lg font-black text-sm uppercase tracking-widest hover:bg-amber-400 hover:text-slate-900 transition-all shadow-2xl">
               Đăng Ký Ngay
             </button>
           </div>

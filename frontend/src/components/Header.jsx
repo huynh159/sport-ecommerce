@@ -106,7 +106,7 @@ const Header = () => {
           
           {/* Logo Section */}
           <Link to="/" className="flex items-center gap-2 flex-shrink-0 group">
-            <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-600/20 group-hover:rotate-12 transition-transform duration-300">
+            <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center shadow-lg shadow-indigo-600/20 group-hover:rotate-12 transition-transform duration-300">
               <span className="text-white font-black text-xl">S</span>
             </div>
             <span className="text-2xl font-display font-black tracking-tighter text-slate-900">
@@ -138,7 +138,7 @@ const Header = () => {
               </NavLink>
             ))}
             {userRole === 'ADMIN' && (
-              <Link to="/admin" className="text-sm font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1.5 bg-amber-50 px-3 py-1.5 rounded-full transition-all">
+              <Link to="/admin" className="text-sm font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1.5 bg-amber-50 px-3 py-1.5 rounded-md transition-all">
                 <LayoutDashboard className="w-4 h-4" />
                 Admin
               </Link>
@@ -157,14 +157,14 @@ const Header = () => {
                 onChange={e => setSearchInput(e.target.value)}
                 onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
                 placeholder={aiMode ? 'AI: "Tìm giày chạy bộ dưới 2 triệu"' : 'Tìm sản phẩm thể thao...'}
-                className={`w-full pl-11 pr-14 py-2.5 bg-slate-100/50 border-none rounded-full text-sm font-medium focus:ring-2 focus:bg-white transition-all outline-none ${
+                className={`w-full pl-11 pr-14 py-2.5 bg-slate-100/50 border-none rounded-lg text-sm font-medium focus:ring-2 focus:bg-white transition-all outline-none ${
                   aiMode ? 'ring-indigo-500/30' : 'focus:ring-indigo-500/20'
                 }`}
               />
               <button
                 type="button"
                 onClick={() => setAiMode(!aiMode)}
-                className={`absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black tracking-widest transition-all ${
+                className={`absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-black tracking-widest transition-all ${
                   aiMode ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30' : 'bg-white text-slate-400 shadow-sm hover:text-indigo-600'
                 }`}
               >
@@ -179,7 +179,7 @@ const Header = () => {
                   initial={{ opacity: 0, y: 10, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 10, scale: 0.98 }}
-                  className="absolute top-full left-0 right-0 mt-3 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50"
+                  className="absolute top-full left-0 right-0 mt-3 bg-white rounded-lg shadow-2xl border border-slate-100 overflow-hidden z-50"
                 >
                   <div className="px-4 py-2 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between">
                     <span className="text-[10px] text-slate-400 font-black uppercase tracking-widest flex items-center gap-2">
@@ -196,7 +196,7 @@ const Header = () => {
                         onClick={() => { setShowSuggestions(false); setSearchInput(''); }}
                         className="flex items-center gap-4 px-4 py-3 hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0 group"
                       >
-                        <div className="w-12 h-12 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 group-hover:scale-105 transition-transform">
+                        <div className="w-12 h-12 rounded-lg overflow-hidden bg-slate-100 flex-shrink-0 group-hover:scale-105 transition-transform">
                           <img
                             src={p.imageUrl || `https://picsum.photos/seed/${p.id}/80/80`}
                             alt={p.name}
@@ -211,7 +211,7 @@ const Header = () => {
                         </div>
                         {aiMode && p.similarity && (
                           <div className="flex flex-col items-end gap-1">
-                            <span className="text-[10px] px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-full font-black">
+                            <span className="text-[10px] px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-md font-black">
                               {Math.round(p.similarity * 100)}%
                             </span>
                           </div>
@@ -239,12 +239,12 @@ const Header = () => {
 
             {token ? (
               <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-                <Link to="/profile" className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-indigo-600 hover:text-white transition-all shadow-inner group">
+                <Link to="/profile" className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-indigo-600 hover:text-white transition-all shadow-inner group">
                   <User className="h-5 w-5 group-hover:scale-110 transition-transform" />
                 </Link>
                 <button 
                   onClick={logout}
-                  className="hidden md:flex items-center justify-center w-10 h-10 rounded-full hover:bg-red-50 text-slate-400 hover:text-red-500 transition-all"
+                  className="hidden md:flex items-center justify-center w-10 h-10 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-all"
                 >
                   <LogOut className="h-5 w-5" />
                 </button>

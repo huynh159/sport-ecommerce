@@ -165,7 +165,7 @@ const Orders = () => {
   if (loading) return <div className="text-center py-20 text-gray-500">Đang tải lịch sử mua hàng...</div>;
 
   return (
-    <div className="max-w-5xl mx-auto mt-10 bg-gray-50 p-6 md:p-8 rounded-2xl shadow-sm mb-10 min-h-screen relative">
+    <div className="max-w-5xl mx-auto mt-10 bg-gray-50 p-6 md:p-8 rounded-lg shadow-sm mb-10 min-h-screen relative">
       <div className="flex items-center justify-between mb-8 border-b pb-4">
         <div className="flex items-center gap-3">
           <Package className="w-8 h-8 text-blue-600" />
@@ -174,7 +174,7 @@ const Orders = () => {
       </div>
 
       {/* Tabs UI */}
-      <div className="flex overflow-x-auto hide-scrollbar mb-6 bg-white rounded-xl shadow-sm border border-gray-100 p-1">
+      <div className="flex overflow-x-auto hide-scrollbar mb-6 bg-white rounded-lg shadow-sm border border-gray-100 p-1">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -191,7 +191,7 @@ const Orders = () => {
       </div>
 
       {getFilteredOrders().length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-xl shadow-sm">
+        <div className="text-center py-16 bg-white rounded-lg shadow-sm">
           <Package className="w-16 h-16 mx-auto text-gray-300 mb-4" />
           <p>Bạn chưa có đơn hàng nào.</p>
         </div>
@@ -205,7 +205,7 @@ const Orders = () => {
             const canReview = ['DELIVERED'].includes(order.status?.toUpperCase());
 
             return (
-              <div key={order.id} className="bg-white border rounded-xl p-6 hover:shadow-md transition">
+              <div key={order.id} className="bg-white border rounded-lg p-6 hover:shadow-md transition">
                 <div className="flex justify-between items-center mb-4 border-b pb-4">
                   <div>
                     <h3 className="font-semibold">Mã đơn: #{order.id}</h3>
@@ -270,7 +270,7 @@ const Orders = () => {
       )}
       {reviewModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="bg-white rounded-lg w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
              {/* Header */}
              <div className="flex justify-between items-center bg-slate-50 px-6 py-4 border-b">
                  <h2 className="text-xl font-bold text-gray-800">
