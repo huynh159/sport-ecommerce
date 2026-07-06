@@ -19,8 +19,8 @@ Hệ thống **Node.js (TypeScript) + Prisma + PostgreSQL**.
 - [x] Unit Tests domain (5/5 test cases)
 
 ## Ưu tiên tiếp theo
-- [ ] Tối ưu SEO & Metadata
-- [ ] Cải thiện UI/UX lịch sử mua hàng
+- [x] Tối ưu SEO & Metadata
+- [x] Cải thiện UI/UX lịch sử mua hàng
 
 ## Database
 Schema duy nhất: `new-backend/prisma/schema.prisma`

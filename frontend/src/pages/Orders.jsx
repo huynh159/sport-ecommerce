@@ -24,6 +24,27 @@ const Orders = () => {
   const [, setError] = useState(null);
   const [cancelingId, setCancelingId] = useState(null);
   const [myReviews, setMyReviews] = useState({});
+  const [activeTab, setActiveTab] = useState('ALL');
+
+  const TABS = [
+    { id: 'ALL', label: 'Tất cả' },
+    { id: 'PROCESSING', label: 'Chờ xử lý' },
+    { id: 'SHIPPING', label: 'Đang giao' },
+    { id: 'COMPLETED', label: 'Hoàn thành' },
+    { id: 'CANCELLED', label: 'Đã hủy' }
+  ];
+
+  const getFilteredOrders = () => {
+    if (activeTab === 'ALL') return orders;
+    return orders.filter(order => {
+      const status = order.status?.toUpperCase();
+      if (activeTab === 'PROCESSING') return ['PENDING', 'PAID', 'CONFIRMED'].includes(status);
+      if (activeTab === 'SHIPPING') return status === 'SHIPPING';
+      if (activeTab === 'COMPLETED') return status === 'DELIVERED';
+      if (activeTab === 'CANCELLED') return status === 'CANCELLED';
+      return true;
+    });
+  };
 
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [reviewingItem, setReviewingItem] = useState(null);
@@ -151,14 +172,32 @@ const Orders = () => {
           <h1 className="text-3xl font-bold text-gray-800">Lịch Sử Mua Hàng</h1>
         </div>
       </div>
-      {orders.length === 0 ? (
+
+      {/* Tabs UI */}
+      <div className="flex overflow-x-auto hide-scrollbar mb-6 bg-white rounded-xl shadow-sm border border-gray-100 p-1">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`flex-1 min-w-[120px] py-3 text-sm font-medium rounded-lg transition-colors duration-200 ${
+              activeTab === tab.id
+                ? 'bg-blue-50 text-blue-700 shadow-sm'
+                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {getFilteredOrders().length === 0 ? (
         <div className="text-center py-16 bg-white rounded-xl shadow-sm">
           <Package className="w-16 h-16 mx-auto text-gray-300 mb-4" />
           <p>Bạn chưa có đơn hàng nào.</p>
         </div>
       ) : (
         <div className="space-y-6">
-          {orders.map((order) => {
+          {getFilteredOrders().map((order) => {
             const statusInfo = STATUS_MAP[order.status?.toUpperCase()] || STATUS_MAP.PENDING;
             const StatusIcon = statusInfo.icon;
             const orderItems = order.orderItems || order.orderDetails || [];
