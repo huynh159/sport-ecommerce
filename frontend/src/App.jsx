@@ -31,10 +31,13 @@ const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
 const AdminChat = lazy(() => import('./pages/admin/AdminChat'));
 const AdminCoupons = lazy(() => import('./pages/admin/AdminCoupons'));
+const AdminFlashSales = lazy(() => import('./pages/admin/AdminFlashSales'));
 const AdminNotifications = lazy(() => import('./pages/admin/AdminNotifications'));
 
 const Loading = () => (
-  <div className="flex items-center justify-center p-20 text-gray-400">Đang tải...</div>
+  <div className="flex items-center justify-center p-20" role="status" aria-label="Đang tải">
+    <span className="w-7 h-7 rounded-full border-2 border-zinc-300 border-t-zinc-950 animate-spin" />
+  </div>
 );
 
 const withSuspense = (element) => (
@@ -76,6 +79,7 @@ function App() {
               <Route path="orders" element={withSuspense(<AdminOrders />)} />
               <Route path="users" element={withSuspense(<AdminUsers />)} />
               <Route path="coupons" element={withSuspense(<AdminCoupons />)} />
+              <Route path="flash-sales" element={withSuspense(<AdminFlashSales />)} />
               <Route path="notifications" element={withSuspense(<AdminNotifications />)} />
               <Route path="chat" element={withSuspense(<AdminChat />)} />
               <Route path="profile" element={withSuspense(<Profile />)} />

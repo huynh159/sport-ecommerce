@@ -29,25 +29,21 @@ function ForgotPassword() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-center text-gray-800 mb-4">
-        Quên mật khẩu?
-      </h2>
-      <p className="text-center text-sm text-gray-600 mb-8">
-        Đừng lo lắng! Nhập email của bạn vào bên dưới và chúng tôi sẽ gửi mã khôi phục cho bạn.
-      </p>
+      <h1 className="page-title">Quên mật khẩu</h1>
+      <p className="mt-3 mb-8 text-sm text-zinc-600">Nhập email đã đăng ký, chúng tôi sẽ gửi mã khôi phục cho bạn.</p>
 
       <form onSubmit={handleForgot} className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Email đã đăng ký</label>
+          <label className="label">Email đã đăng ký</label>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Mail className="h-5 w-5 text-gray-400" />
+              <Mail className="h-5 w-5 text-zinc-400" />
             </div>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="pl-10 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+              className="input !pl-10"
               placeholder="nguyenvana@gmail.com"
               required
             />
@@ -57,14 +53,14 @@ function ForgotPassword() {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors disabled:bg-blue-400 disabled:cursor-not-allowed"
+          className="btn-primary w-full !py-3"
         >
           {isLoading ? "Đang gửi email..." : "Gửi mã khôi phục"}
         </button>
       </form>
 
-      <div className="mt-8 text-center text-sm text-gray-600">
-        <Link to="/login" className="font-semibold text-blue-600 hover:underline">
+      <div className="mt-8 text-center text-sm text-zinc-600">
+        <Link to="/login" className="font-semibold text-zinc-950 underline underline-offset-4">
           &larr; Quay lại trang Đăng nhập
         </Link>
       </div>

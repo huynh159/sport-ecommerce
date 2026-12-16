@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-import { io } from 'socket.io-client';
+import { connectSocket } from '../utils/socket';
 import { jwtDecode } from 'jwt-decode';
 import chatService from '../services/chat.service';
 
@@ -23,18 +22,14 @@ export const useUnreadChat = (token) => {
     const handleLocalRead = () => checkUnread();
     window.addEventListener('chatRead', handleLocalRead);
 
-    const socket = io(import.meta.env.VITE_WS_URL || 'http://localhost:8080');
+    const socket = connectSocket();
     try {
         const decoded = jwtDecode(token);
         const uid = decoded.userId || decoded.id || decoded.sub;
         if (uid) {
             socket.on('connect', () => socket.emit('register', uid));
-            socket.on('receiveMessage', (msg) => {
-                if (Number(msg.receiverId) === Number(uid)) {
-                    checkUnread();
-                }
-            });
-            // We don't reset count on 'seenEvent' because that means our sent message was seen.
+            // Hộp thư dùng chung: người khác trong cửa hàng đọc hoặc khách thu hồi thì số chưa đọc cũng đổi
+            ['receiveMessage', 'seenEvent', 'messageRecalled'].forEach(event => socket.on(event, checkUnread));
         }
     } catch (e) {}
 

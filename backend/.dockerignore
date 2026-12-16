@@ -1,7 +1,7 @@
-node_modules
-dist
-coverage
+target
+.git
+.idea
+.vscode
 .env
 .env.*
-uploads
 *.log

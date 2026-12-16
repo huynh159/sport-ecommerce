@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { Ticket, Copy, CheckCircle2, Clock, Zap } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { Ticket, Copy, CheckCircle2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import api from '../services/api';
+import EmptyState from '../components/EmptyState';
+import { describeCoupon, money } from '../utils/order';
 
 const Vouchers = () => {
   const [coupons, setCoupons] = useState([]);
@@ -37,114 +40,62 @@ const Vouchers = () => {
     return days > 0 ? days : 0;
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-gray-500 font-medium text-lg flex items-center gap-2">
-          <Zap className="w-5 h-5 animate-pulse text-yellow-500" /> Đang tải dữ liệu voucher...
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-6xl mx-auto px-4 py-12 min-h-screen">
-      {/* Header */}
-      <div className="text-center mb-12">
-        <div className="inline-flex items-center justify-center p-4 bg-orange-100 rounded-full mb-4">
-          <Ticket className="w-10 h-10 text-orange-600" />
-        </div>
-        <h1 className="text-4xl font-extrabold text-gray-900 mb-4">Kho Voucher Siêu Ưu Đãi</h1>
-        <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-          Săn ngay các mã giảm giá hấp dẫn đang có sẵn. Số lượng có hạn, nhanh tay copy mã và sử dụng ở bước thanh toán trước khi hết lượt!
-        </p>
-      </div>
+    <div>
+      <h1 className="page-title">Kho voucher</h1>
+      <p className="mt-3 mb-8 text-zinc-600 max-w-xl">
+        Sao chép mã rồi nhập ở bước thanh toán. Mỗi đơn dùng được một mã giảm giá và một mã miễn phí vận chuyển.
+      </p>
 
-      {/* Voucher Grid */}
-      {coupons.length === 0 ? (
-        <div className="bg-gray-50 border-2 border-dashed border-gray-200 rounded-2xl p-12 text-center">
-          <Ticket className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-gray-500">Hiện tại chưa có mã giảm giá nào</h3>
-          <p className="text-gray-400 mt-2">Hãy quay lại sau để cập nhật những ưu đãi mới nhất nhé!</p>
+      {loading ? (
+        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {[1, 2, 3].map(i => <div key={i} className="h-40 skeleton" />)}
         </div>
+      ) : coupons.length === 0 ? (
+        <EmptyState icon={Ticket} title="Hiện chưa có mã giảm giá" action={<Link to="/" className="btn-primary">Xem sản phẩm</Link>}>
+          Mã mới sẽ hiện ở đây khi cửa hàng mở ưu đãi.
+        </EmptyState>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
           {coupons.map((coupon) => {
-            const daysLeft = calculateDaysLeft(coupon.expiryDate);
+            const daysLeft = calculateDaysLeft(coupon.expiresAt);
             const isLowStock = coupon.quantity <= 10;
+            const copied = copiedCode === coupon.code;
+            const [big, small] = {
+              FIXED: [`${Math.round((coupon.discountAmount || 0) / 1000)}K`, 'giảm tiền'],
+              FREE_SHIPPING: ['Ship', 'giảm phí'],
+            }[coupon.type] || [`${coupon.discountPercent}%`, 'giảm giá'];
 
             return (
-              <div 
-                key={coupon.id} 
-                className="relative bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow group flex flex-col"
-              >
-                {/* Decorative cutouts */}
-                <div className="absolute top-1/2 -translate-y-1/2 -left-3 w-6 h-6 bg-gray-50 rounded-full border-r border-gray-100"></div>
-                <div className="absolute top-1/2 -translate-y-1/2 -right-3 w-6 h-6 bg-gray-50 rounded-full border-l border-gray-100"></div>
-                
-                {/* Dashed divider */}
-                <div className="absolute top-1/2 left-4 right-4 border-t-2 border-dashed border-gray-100 -z-10"></div>
+              <article key={coupon.id} className="relative flex rounded-xl border border-zinc-200 bg-white overflow-hidden">
+                <div className={`w-28 flex-shrink-0 flex flex-col items-center justify-center text-white text-center px-2 ${coupon.type === 'FREE_SHIPPING' ? 'bg-zinc-950' : 'bg-track-600'}`}>
+                  <span className="font-display text-4xl font-bold leading-none">{big}</span>
+                  <span className="mt-1 text-xs">{small}</span>
+                </div>
+                {/* Vết khuyết trên mép xé */}
+                <span className="absolute left-28 -top-2 -translate-x-1/2 w-4 h-4 rounded-full bg-white border border-zinc-200" />
+                <span className="absolute left-28 -bottom-2 -translate-x-1/2 w-4 h-4 rounded-full bg-white border border-zinc-200" />
 
-                {/* Top Half: Info */}
-                <div className="p-6 pb-8 bg-gradient-to-br from-orange-50 to-white">
-                  <div className="flex justify-between items-start mb-4">
-                    <span className="inline-flex items-center gap-1.5 bg-orange-100 text-orange-700 font-bold px-3 py-1 rounded-full text-sm">
-                      <Zap className="w-4 h-4" />
-                      Giảm {coupon.discountPercent}%
-                    </span>
-                    <span className="text-xs font-semibold text-gray-500 bg-white px-2 py-1 rounded-md border shadow-sm">
-                      MÃ: {coupon.code}
-                    </span>
-                  </div>
-                  <h3 className="text-xl font-extrabold text-gray-800 mb-2">Ưu đãi giảm {coupon.discountPercent}% toàn sàn</h3>
-                  
-                  <div className="flex items-center gap-4 text-sm mt-4">
-                    <div className="flex items-center gap-1.5 text-gray-600 font-medium">
-                      <Clock className="w-4 h-4 text-gray-400" />
-                      {daysLeft > 0 ? `Còn ${daysLeft} ngày` : 'Hết hạn hôm nay'}
-                    </div>
+                <div className="flex-1 min-w-0 p-4 pl-5 flex flex-col">
+                  <h2 className="text-[15px] leading-snug">{coupon.name || describeCoupon(coupon)}</h2>
+                  <p className="mt-1 text-sm text-zinc-600">
+                    {coupon.name ? `${describeCoupon(coupon)}. ` : ''}
+                    {coupon.minOrderAmount > 0 ? `Đơn từ ${money(coupon.minOrderAmount)}` : 'Áp dụng mọi đơn hàng'}
+                    {coupon.perUserLimit ? `, mỗi khách ${coupon.perUserLimit} lượt` : ''}
+                  </p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    <span className={isLowStock ? 'text-track-600 font-semibold' : ''}>Còn {coupon.quantity} lượt</span>
+                    {', '}{daysLeft > 1 ? `hết hạn sau ${daysLeft} ngày` : 'hết hạn hôm nay'}
+                  </p>
+                  <div className="mt-auto pt-4 flex items-center justify-between gap-2">
+                    <code className="font-sans text-sm font-semibold truncate">{coupon.code}</code>
+                    <button onClick={() => handleCopy(coupon.code)} className="btn-outline !px-3 !py-1.5 flex-shrink-0">
+                      {copied ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+                      {copied ? 'Đã chép' : 'Sao chép'}
+                    </button>
                   </div>
                 </div>
-
-                {/* Bottom Half: Action */}
-                <div className="p-6 pt-8 bg-white flex flex-col items-center mt-auto border-t border-dashed border-gray-200">
-                  <div className="w-full flex justify-between items-center mb-4">
-                    <span className="text-sm font-medium text-gray-500">Tiến độ săn mã</span>
-                    <span className={`text-sm font-bold ${isLowStock ? 'text-red-500 animate-pulse' : 'text-blue-600'}`}>
-                      Còn {coupon.quantity} lượt
-                    </span>
-                  </div>
-                  
-                  {/* Progress bar fake visual */}
-                  <div className="w-full h-2 bg-gray-100 rounded-full mb-6 overflow-hidden">
-                    <div 
-                      className={`h-full rounded-full transition-all duration-1000 ${isLowStock ? 'bg-red-500' : 'bg-gradient-to-r from-orange-400 to-red-500'}`} 
-                      style={{ width: `${Math.min(100, (coupon.quantity / 100) * 100)}%` }}
-                    ></div>
-                  </div>
-
-                  <button
-                    onClick={() => handleCopy(coupon.code)}
-                    className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all ${
-                      copiedCode === coupon.code 
-                        ? 'bg-green-100 text-green-700 border border-green-200'
-                        : 'bg-slate-900 text-white hover:bg-orange-600 hover:shadow-lg hover:-translate-y-0.5'
-                    }`}
-                  >
-                    {copiedCode === coupon.code ? (
-                      <>
-                        <CheckCircle2 className="w-5 h-5" />
-                        Đã sao chép
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-5 h-5" />
-                        Sao chép mã ngay
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
+              </article>
             );
           })}
         </div>

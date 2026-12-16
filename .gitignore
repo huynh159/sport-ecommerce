@@ -1,8 +1,9 @@
 # =========================
-# Node.js / Backend + Frontend
+# Build
 # =========================
 node_modules/
 dist/
+target/
 dist-ssr/
 coverage/
 
@@ -17,6 +18,7 @@ pnpm-debug.log*
 # =========================
 .env
 .env.*
+!.env.example
 *.pem
 
 # =========================
@@ -27,6 +29,7 @@ pnpm-debug.log*
 *.iws
 .vscode/
 .cursor/
+.codegraph/
 .project
 .classpath
 .settings/

@@ -1,22 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Package, Clock, CheckCircle, XCircle, Trash2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Package } from 'lucide-react';
 import orderService from '../services/order.service';
 import { useAuth } from '../context/AuthContext';
 import { jwtDecode } from 'jwt-decode';
 import { toast } from 'react-toastify';
 import api from '../services/api';
 import { Star, X, Upload } from 'lucide-react';
-import { io } from 'socket.io-client';
-
-const STATUS_MAP = {
-  PENDING:   { label: 'Chờ xác nhận', color: 'text-yellow-600', icon: Clock },
-  PAID:      { label: 'Đã thanh toán',  color: 'text-teal-600',   icon: CheckCircle },
-  CONFIRMED: { label: 'Đang chuẩn bị',  color: 'text-blue-600',   icon: CheckCircle },
-  SHIPPING:  { label: 'Đang giao',    color: 'text-purple-600', icon: Package },
-  DELIVERED: { label: 'Đã giao',      color: 'text-green-600',  icon: CheckCircle },
-  CANCELLED: { label: 'Đã hủy',       color: 'text-red-500',    icon: XCircle },
-};
+import { connectSocket } from '../utils/socket';
+import { errorMessage, PAYMENT_LABELS, RETURN_LABELS, statusInfo as getStatusInfo } from '../utils/order';
+import EmptyState from '../components/EmptyState';
+import ReturnRequestModal from '../components/ReturnRequestModal';
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
@@ -24,6 +18,7 @@ const Orders = () => {
   const [, setError] = useState(null);
   const [cancelingId, setCancelingId] = useState(null);
   const [myReviews, setMyReviews] = useState({});
+  const [returningOrder, setReturningOrder] = useState(null);
   const [activeTab, setActiveTab] = useState('ALL');
 
   const TABS = [
@@ -31,7 +26,8 @@ const Orders = () => {
     { id: 'PROCESSING', label: 'Chờ xử lý' },
     { id: 'SHIPPING', label: 'Đang giao' },
     { id: 'COMPLETED', label: 'Hoàn thành' },
-    { id: 'CANCELLED', label: 'Đã hủy' }
+    { id: 'CANCELLED', label: 'Đã hủy' },
+    { id: 'RETURN', label: 'Trả hàng' }
   ];
 
   const getFilteredOrders = () => {
@@ -42,6 +38,7 @@ const Orders = () => {
       if (activeTab === 'SHIPPING') return status === 'SHIPPING';
       if (activeTab === 'COMPLETED') return status === 'DELIVERED';
       if (activeTab === 'CANCELLED') return status === 'CANCELLED';
+      if (activeTab === 'RETURN') return Boolean(order.returnRequest);
       return true;
     });
   };
@@ -81,7 +78,7 @@ const Orders = () => {
     if (!token) { navigate('/login'); return; }
     fetchOrders();
 
-    const socket = io(import.meta.env.VITE_WS_URL || 'http://localhost:8080');
+    const socket = connectSocket();
     socketRef.current = socket;
 
     try {
@@ -97,14 +94,15 @@ const Orders = () => {
   }, [token, navigate]);
 
   const handleCancelOrder = async (orderId) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn hủy đơn hàng #${orderId} không?`)) return;
+    const reason = window.prompt(`Lý do bạn muốn hủy đơn hàng #${orderId}?`, 'Đổi ý, không mua nữa');
+    if (reason === null) return;
     try {
       setCancelingId(orderId);
-      await api.put(`/orders/${orderId}/cancel`);
+      await orderService.cancelOrder(orderId, reason);
       toast.success('Đã hủy đơn hàng thành công');
       fetchOrders();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Không thể hủy đơn hàng này');
+      toast.error(errorMessage(err, 'Không thể hủy đơn hàng này'));
     } finally {
       setCancelingId(null);
     }
@@ -156,33 +154,28 @@ const Orders = () => {
       setReviewModalOpen(false);
       fetchOrders();
     } catch (err) {
-      toast.error('Có lỗi xảy ra khi gửi đánh giá');
+      toast.error(errorMessage(err, 'Có lỗi xảy ra khi gửi đánh giá'));
     } finally {
       setSubmittingReview(false);
     }
   };
 
-  if (loading) return <div className="text-center py-20 text-gray-500">Đang tải lịch sử mua hàng...</div>;
+  if (loading) return <div className="text-center py-20 text-zinc-500">Đang tải lịch sử mua hàng...</div>;
 
   return (
-    <div className="max-w-5xl mx-auto mt-10 bg-gray-50 p-6 md:p-8 rounded-lg shadow-sm mb-10 min-h-screen relative">
-      <div className="flex items-center justify-between mb-8 border-b pb-4">
-        <div className="flex items-center gap-3">
-          <Package className="w-8 h-8 text-blue-600" />
-          <h1 className="text-3xl font-bold text-gray-800">Lịch Sử Mua Hàng</h1>
-        </div>
-      </div>
+    <div className="max-w-4xl mx-auto">
+      <h1 className="page-title mb-6">Đơn mua</h1>
 
       {/* Tabs UI */}
-      <div className="flex overflow-x-auto hide-scrollbar mb-6 bg-white rounded-lg shadow-sm border border-gray-100 p-1">
+      <div className="flex gap-6 overflow-x-auto hide-scrollbar mb-6 border-b border-zinc-200">
         {TABS.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex-1 min-w-[120px] py-3 text-sm font-medium rounded-lg transition-colors duration-200 ${
+            className={`-mb-px py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
               activeTab === tab.id
-                ? 'bg-blue-50 text-blue-700 shadow-sm'
-                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                ? 'border-track-600 text-zinc-950'
+                : 'border-transparent text-zinc-600 hover:text-zinc-950'
             }`}
           >
             {tab.label}
@@ -191,56 +184,70 @@ const Orders = () => {
       </div>
 
       {getFilteredOrders().length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-lg shadow-sm">
-          <Package className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-          <p>Bạn chưa có đơn hàng nào.</p>
-        </div>
+        <EmptyState
+          icon={Package}
+          title={activeTab === 'ALL' ? 'Bạn chưa có đơn hàng nào' : 'Không có đơn nào ở mục này'}
+          action={activeTab === 'ALL' && <Link to="/" className="btn-primary">Xem sản phẩm</Link>}
+        />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {getFilteredOrders().map((order) => {
-            const statusInfo = STATUS_MAP[order.status?.toUpperCase()] || STATUS_MAP.PENDING;
+            const statusInfo = getStatusInfo(order);
             const StatusIcon = statusInfo.icon;
             const orderItems = order.orderItems || order.orderDetails || [];
             const canCancel = ['PENDING', 'PAID', 'CONFIRMED'].includes(order.status?.toUpperCase());
             const canReview = ['DELIVERED'].includes(order.status?.toUpperCase());
 
             return (
-              <div key={order.id} className="bg-white border rounded-lg p-6 hover:shadow-md transition">
-                <div className="flex justify-between items-center mb-4 border-b pb-4">
+              <div key={order.id} className="card">
+                <div className="flex flex-wrap justify-between items-start gap-3 mb-4 border-b border-zinc-200 pb-4">
                   <div>
-                    <h3 className="font-semibold">Mã đơn: #{order.id}</h3>
-                    <p className="text-xs text-gray-500">{new Date(order.createdAt).toLocaleString('vi-VN')}</p>
+                    <Link to={`/orders/${order.id}`} className="font-semibold hover:underline underline-offset-4">Đơn #{order.id}</Link>
+                    <p className="text-xs text-zinc-500">{new Date(order.createdAt).toLocaleString('vi-VN')}</p>
                   </div>
-                  <div className={`flex items-center gap-2 px-3 py-1 rounded-lg bg-gray-50 border ${statusInfo.color}`}>
+                  <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md ${statusInfo.badge}`}>
                     <StatusIcon className="w-4 h-4" />
                     <span className="text-sm font-semibold">{statusInfo.label}</span>
                   </div>
                 </div>
-                <div className="space-y-3 mb-4">
+                {(order.cancelReason || order.returnRequest || order.paymentStatus?.startsWith('REFUND')) && (
+                  <div className="mb-4 text-sm bg-amber-50 text-amber-900 rounded-lg p-3 space-y-1">
+                    {order.cancelReason && <p>Lý do hủy: {order.cancelReason}</p>}
+                    {order.returnRequest && <p>{RETURN_LABELS[order.returnRequest.status]}{order.returnRequest.adminNote ? `: ${order.returnRequest.adminNote}` : ''}</p>}
+                    {order.paymentStatus?.startsWith('REFUND') && (
+                      <p className="font-semibold">{PAYMENT_LABELS[order.paymentStatus]}: {(order.refundAmount || 0).toLocaleString('vi-VN')} ₫</p>
+                    )}
+                  </div>
+                )}
+                <div className="divide-y divide-zinc-100 mb-2">
                   {orderItems.map((detail, idx) => (
-                    <div key={idx} className="flex justify-between items-center bg-gray-50 p-3 rounded-lg border border-gray-100">
-                      <div className="flex items-center gap-3">
-                        <img src={detail.product?.imageUrl} className="w-12 h-12 object-cover rounded" />
+                    <div key={idx} className="flex justify-between items-start gap-4 py-3 first:pt-0">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <img src={detail.product?.imageUrl} alt="" className="w-16 h-16 object-cover rounded-lg bg-zinc-100 flex-shrink-0" />
                         <div>
                           <p className="text-sm font-medium">{detail.product?.name}</p>
-                          <p className="text-xs text-gray-500">x{detail.quantity}</p>
+                          <p className="mt-0.5 text-sm text-zinc-500">{[detail.color, detail.size].filter(Boolean).join(', ')} x{detail.quantity}</p>
                         </div>
                       </div>
-                      <div className="flex flex-col items-end">
+                      <div className="flex flex-col items-end flex-shrink-0 text-sm">
                         <span className="font-semibold">{(detail.price * detail.quantity).toLocaleString('vi-VN')} ₫</span>
                         {canReview && (
-                          <button onClick={() => openReviewModal(order, detail, myReviews[detail.id])} className="text-[10px] text-blue-600 font-bold mt-1">
-                            {myReviews[detail.id] ? 'Xem đánh giá' : 'Đánh giá ngay'}
+                          <button onClick={() => openReviewModal(order, detail, myReviews[detail.id])} className="text-sm font-medium underline underline-offset-4 mt-1.5">
+                            {myReviews[detail.id] ? 'Xem đánh giá' : 'Đánh giá'}
                           </button>
                         )}
                       </div>
                     </div>
                   ))}
                 </div>
-                <div className="flex justify-between items-center border-t pt-4">
-                  <div className="flex gap-2">
+                <div className="flex flex-wrap justify-between items-center gap-4 border-t border-zinc-200 pt-4">
+                  <div className="flex flex-wrap gap-2">
+                    <Link to={`/orders/${order.id}`} className="btn-outline !px-3.5 !py-2">Xem chi tiết</Link>
                     {canCancel && (
-                      <button onClick={() => handleCancelOrder(order.id)} disabled={cancelingId === order.id} className="text-xs text-red-600 font-bold border border-red-200 px-3 py-1.5 rounded hover:bg-red-50">Hủy đơn</button>
+                      <button onClick={() => handleCancelOrder(order.id)} disabled={cancelingId === order.id} className="btn-outline !px-3.5 !py-2 !text-red-700">Hủy đơn</button>
+                    )}
+                    {order.status === 'DELIVERED' && !order.returnRequest && (
+                      <button onClick={() => setReturningOrder(order)} className="btn-outline !px-3.5 !py-2">Trả hàng / Hoàn tiền</button>
                     )}
                     {order.status === 'PENDING' && order.paymentMethod === 'VNPAY' && (
                       <button 
@@ -249,18 +256,18 @@ const Orders = () => {
                             const payData = await orderService.createVnpayPayment(order.id);
                             window.location.href = payData.paymentUrl;
                           } catch (err) {
-                            toast.error('Không thể tạo liên kết thanh toán. Thử lại sau!');
+                            toast.error(errorMessage(err, 'Không thể tạo liên kết thanh toán. Thử lại sau!'));
                           }
                         }}
-                        className="text-xs bg-indigo-600 text-white font-bold px-3 py-1.5 rounded hover:bg-indigo-700 shadow-sm transition"
+                        className="btn-accent !px-3.5 !py-2"
                       >
                         Thanh toán ngay
                       </button>
                     )}
                   </div>
-                  <div className="text-right">
-                    <span className="text-xs text-gray-500 mr-2">Tổng:</span>
-                    <span className="font-bold text-red-500">{(order.total || 0).toLocaleString('vi-VN')} ₫</span>
+                  <div className="ml-auto text-right">
+                    <span className="text-sm text-zinc-600 mr-2">Tổng</span>
+                    <span className="text-lg font-semibold">{(order.total || 0).toLocaleString('vi-VN')} ₫</span>
                   </div>
                 </div>
               </div>
@@ -268,15 +275,22 @@ const Orders = () => {
           })}
         </div>
       )}
+      {returningOrder && (
+        <ReturnRequestModal
+          order={returningOrder}
+          onClose={() => setReturningOrder(null)}
+          onDone={() => { setReturningOrder(null); fetchOrders(); }}
+        />
+      )}
       {reviewModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="bg-white rounded-lg w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="bg-white rounded-lg w-full max-w-lg shadow-lg overflow-hidden flex flex-col max-h-[90vh]">
              {/* Header */}
-             <div className="flex justify-between items-center bg-slate-50 px-6 py-4 border-b">
-                 <h2 className="text-xl font-bold text-gray-800">
+             <div className="flex justify-between items-center px-6 py-4 border-b border-zinc-200">
+                 <h2 className="text-lg text-zinc-950">
                     {reviewData.id ? 'Xem / Sửa Đánh giá' : 'Đánh giá sản phẩm'}
                  </h2>
-                 <button onClick={() => setReviewModalOpen(false)} className="text-gray-400 hover:bg-gray-200 p-2 rounded-full transition">
+                 <button onClick={() => setReviewModalOpen(false)} aria-label="Đóng" className="text-zinc-500 hover:bg-zinc-200 p-2 rounded-full transition">
                      <X className="w-5 h-5" />
                  </button>
              </div>
@@ -285,36 +299,36 @@ const Orders = () => {
              <div className="p-6 overflow-y-auto flex-1">
                  {/* Product Info */}
                  <div className="flex items-center gap-4 mb-6 pb-6 border-b">
-                    <img src={reviewingItem?.item?.product?.imageUrl} className="w-16 h-16 object-cover rounded-lg border border-gray-100" />
+                    <img src={reviewingItem?.item?.product?.imageUrl} alt="" className="w-16 h-16 object-cover rounded-lg border border-zinc-100" />
                     <div>
-                       <p className="font-semibold text-gray-800 leading-tight">{reviewingItem?.item?.product?.name}</p>
-                       <p className="text-xs text-gray-500 mt-1">{reviewingItem?.variation}</p>
+                       <p className="font-semibold text-zinc-800 leading-tight">{reviewingItem?.item?.product?.name}</p>
+                       <p className="text-xs text-zinc-500 mt-1">{reviewingItem?.variation}</p>
                     </div>
                  </div>
 
                  {/* Star Rating */}
                  <div className="flex flex-col items-center mb-6">
-                    <p className="text-sm font-medium text-gray-600 mb-3">Chất lượng sản phẩm</p>
+                    <p className="text-sm font-medium text-zinc-600 mb-3">Chất lượng sản phẩm</p>
                     <div className="flex gap-2 cursor-pointer">
                        {[1, 2, 3, 4, 5].map((star) => (
                           <Star
                             key={star}
                             onClick={() => setReviewData({...reviewData, rating: star})}
-                            className={`w-10 h-10 transition-transform hover:scale-110 ${star <= reviewData.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`}
+                            className={`w-9 h-9 ${star <= reviewData.rating ? 'fill-amber-500 text-amber-500' : 'text-zinc-300'}`}
                           />
                        ))}
                     </div>
-                    <p className="text-sm mt-3 font-semibold text-yellow-600">
+                    <p className="text-sm mt-3 font-semibold text-zinc-900">
                        {reviewData.rating === 5 ? 'Tuyệt vời' : reviewData.rating === 4 ? 'Rất tốt' : reviewData.rating === 3 ? 'Bình thường' : reviewData.rating === 2 ? 'Kém' : 'Rất tệ'}
                     </p>
                  </div>
 
                  {/* Review Comment */}
-                 <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 mb-4 focus-within:ring-2 focus-within:ring-blue-500 transition">
+                 <div className="mb-4">
                      <textarea
-                        className="w-full bg-transparent text-sm text-gray-700 outline-none resize-none placeholder:text-gray-400"
+                        className="input resize-none"
                         rows="4"
-                        placeholder="Hãy chia sẻ những điều bạn thích về sản phẩm này nhé (tối thiểu 10 ký tự)..."
+                        placeholder="Chất liệu, độ vừa vặn, trải nghiệm khi tập (tối thiểu 10 ký tự)"
                         value={reviewData.comment}
                         onChange={e => setReviewData({...reviewData, comment: e.target.value})}
                      />
@@ -322,7 +336,7 @@ const Orders = () => {
 
                  {/* Images Upload */}
                  <div>
-                    <p className="text-sm font-medium text-gray-700 mb-3">Hình ảnh thực tế (Tùy chọn)</p>
+                    <p className="text-sm font-medium text-zinc-700 mb-3">Hình ảnh thực tế (Tùy chọn)</p>
                     <div className="flex gap-3 flex-wrap">
                        {/* Display current images */}
                        {(()=>{
@@ -351,13 +365,13 @@ const Orders = () => {
                           try { if (reviewData.images) imgs = JSON.parse(reviewData.images); } catch { imgs = reviewData.images ? [reviewData.images] : []; }
                           return imgs.length < 5;
                        })()) && (
-                          <label className={`w-20 h-20 border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer transition ${uploadingImage ? 'border-blue-300 bg-blue-50' : 'border-gray-300 hover:border-blue-500 hover:bg-gray-50'}`}>
+                          <label className={`w-20 h-20 border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer transition ${uploadingImage ? 'border-zinc-400 bg-zinc-50' : 'border-zinc-300 hover:border-brand-500 hover:bg-zinc-50'}`}>
                              {uploadingImage ? (
-                                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+                                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-brand-600"></div>
                              ) : (
                                 <>
-                                  <Upload className="w-5 h-5 text-gray-400 mb-1" />
-                                  <span className="text-[10px] text-gray-500 font-medium">Thêm ảnh</span>
+                                  <Upload className="w-5 h-5 text-zinc-400 mb-1" />
+                                  <span className="text-[10px] text-zinc-500 font-medium">Thêm ảnh</span>
                                 </>
                              )}
                              <input type="file" multiple accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageUpload} />
@@ -368,10 +382,10 @@ const Orders = () => {
              </div>
 
              {/* Footer Actions */}
-             <div className="flex justify-end gap-3 px-6 py-4 bg-gray-50 border-t">
-                <button onClick={() => setReviewModalOpen(false)} className="px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-100 transition">Trở lại</button>
-                <button onClick={handleReviewSubmit} disabled={submittingReview || uploadingImage} className="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-medium text-sm hover:bg-blue-700 transition flex items-center gap-2 disabled:bg-blue-300">
-                    {submittingReview ? 'Đang gửi...' : 'Hoàn thành'}
+             <div className="flex justify-end gap-3 px-6 py-4 border-t border-zinc-200">
+                <button onClick={() => setReviewModalOpen(false)} className="btn-outline">Trở lại</button>
+                <button onClick={handleReviewSubmit} disabled={submittingReview || uploadingImage} className="btn-primary">
+                    {submittingReview ? 'Đang gửi...' : 'Gửi đánh giá'}
                 </button>
              </div>
           </div>

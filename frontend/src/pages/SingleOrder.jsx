@@ -1,18 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Package, Clock, CheckCircle, XCircle, ArrowLeft } from 'lucide-react';
+import { Package, ArrowLeft } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-
-const STATUS_MAP = {
-  PENDING:   { label: 'Chờ xác nhận',    color: 'text-yellow-600', icon: Clock },
-  PAID:      { label: 'Đã thanh toán',   color: 'text-yellow-600', icon: Clock },
-  PROCESSING:{ label: 'Đang chuẩn bị',   color: 'text-blue-600',   icon: Clock },
-  SHIPPED:   { label: 'Đang giao',       color: 'text-purple-600', icon: Package },
-  DELIVERED: { label: 'Đã giao',         color: 'text-green-600',  icon: CheckCircle },
-  COMPLETED: { label: 'Hoàn thành',      color: 'text-green-600',  icon: CheckCircle },
-  CANCELLED: { label: 'Đã hủy',          color: 'text-red-500',    icon: XCircle },
-};
+import { HISTORY_LABELS, money, PAYMENT_LABELS, RETURN_LABELS, statusInfo as getStatusInfo } from '../utils/order';
 
 const SingleOrder = () => {
   const { id } = useParams();
@@ -42,74 +33,90 @@ const SingleOrder = () => {
     fetchDetail();
   }, [id, token, navigate]);
 
-  if (loading) return <div className="text-center py-20 text-gray-500">Đang tải đơn hàng...</div>;
+  if (loading) return <div className="text-center py-20 text-zinc-500">Đang tải đơn hàng...</div>;
 
   if (error || !order) return (
-    <div className="max-w-4xl mx-auto mt-10 text-center py-20 bg-gray-50 rounded-2xl border">
+    <div className="max-w-4xl mx-auto text-center py-20 border border-dashed border-zinc-300 rounded-xl">
       <p className="text-red-500 font-medium mb-4">{error}</p>
-      <button onClick={() => navigate('/orders')} className="text-blue-600 font-medium hover:underline">Quay lại danh sách</button>
+      <button onClick={() => navigate('/orders')} className="font-semibold text-zinc-950 underline underline-offset-4">Quay lại danh sách</button>
     </div>
   );
 
-  const statusInfo = STATUS_MAP[order.status?.toUpperCase()] || STATUS_MAP.PENDING;
+  const statusInfo = getStatusInfo(order);
   const StatusIcon = statusInfo.icon;
   const orderItems = order.orderItems || order.orderDetails || [];
 
   return (
-    <div className="max-w-4xl mx-auto mt-10 bg-gray-50 p-6 md:p-8 rounded-2xl shadow-sm mb-10 min-h-screen">
-      <button onClick={() => navigate('/orders')} className="flex items-center gap-2 text-gray-500 hover:text-blue-600 mb-6 transition">
-         <ArrowLeft className="w-5 h-5" /> <span>Quay lại Lịch sử đơn hàng</span>
+    <div className="max-w-4xl mx-auto">
+      <button onClick={() => navigate('/orders')} className="inline-flex items-center gap-1.5 text-sm text-zinc-600 hover:text-zinc-950 mb-5">
+         <ArrowLeft className="w-4 h-4" /> Đơn mua
       </button>
 
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 border-b border-gray-100 pb-4">
+      <div className="">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-zinc-200 pb-6">
           <div>
-            <h3 className="text-2xl font-bold text-gray-800">Chi Tiết Đơn Hàng #{order.id}</h3>
-            <p className="text-sm text-gray-500 mt-1">
+            <h1 className="page-title">Đơn #{order.id}</h1>
+            <p className="text-sm text-zinc-600 mt-2">
               Ngày đặt: {new Date(order.createdAt || order.orderDate).toLocaleString('vi-VN')}
             </p>
           </div>
-          <div className={`flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-100 ${statusInfo.color} bg-gray-50`}>
+          <div className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm ${statusInfo.badge}`}>
             <StatusIcon className="w-5 h-5" />
             <span className="font-semibold">{statusInfo.label}</span>
           </div>
         </div>
 
-        <div className="space-y-4 mb-6 mt-4">
-          <h4 className="font-bold text-gray-700 text-lg mb-3">Sản phẩm đã mua:</h4>
+        <div className="divide-y divide-zinc-200 mb-6">
           {orderItems.map((detail, idx) => (
-            <div key={idx} className="flex justify-between items-center text-gray-700 bg-gray-50/50 p-4 rounded-xl border border-gray-100">
-              <div className="flex items-center gap-4">
-                 <div className="w-20 h-20 bg-white shadow-sm border border-gray-100 rounded-lg flex items-center justify-center p-2">
-                     {detail.product?.imageUrl ? <img src={detail.product.imageUrl} alt={detail.product.name} className="w-full h-full object-contain" /> : <Package className="w-8 h-8 text-gray-300" />}
+            <div key={idx} className="flex justify-between items-start gap-4 py-5">
+              <div className="flex items-start gap-4 min-w-0">
+                 <div className="w-20 h-20 bg-zinc-100 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center">
+                     {detail.product?.imageUrl ? <img src={detail.product.imageUrl} alt={detail.product.name} className="w-full h-full object-cover" /> : <Package className="w-8 h-8 text-zinc-300" />}
                  </div>
                  <div>
-                  <div className="font-semibold text-gray-800 text-lg">{detail.product?.name || 'Sản phẩm'}</div>
-                  <div className="text-sm text-gray-500 mt-1">Đơn giá: {(detail.price || detail.product?.price || 0).toLocaleString('vi-VN')} ₫</div>
-                  <div className="text-sm font-medium mt-1 text-gray-600 border border-gray-200 bg-white inline-block px-2 py-0.5 rounded shadow-sm">SL: x{detail.quantity}</div>
+                  <div className="text-[15px] font-medium">{detail.product?.name || 'Sản phẩm'}</div>
+                  {(detail.color || detail.size) && <div className="text-sm text-zinc-500 mt-1">{[detail.color, detail.size].filter(Boolean).join(', ')}</div>}
+                  <div className="text-sm text-zinc-500 mt-1">{(detail.price || detail.product?.price || 0).toLocaleString('vi-VN')} ₫ x{detail.quantity}</div>
                  </div>
               </div>
-              <span className="font-bold text-blue-600 text-lg">
+              <span className="font-semibold whitespace-nowrap">
                 {((detail.price || detail.product?.price || 0) * detail.quantity).toLocaleString('vi-VN')} ₫
               </span>
             </div>
           ))}
         </div>
 
-        <div className="bg-blue-50/50 rounded-xl p-5 grid md:grid-cols-2 gap-4 mt-4 text-sm text-gray-700 border border-blue-100/50">
-          <div><span className="text-gray-500">Người nhận:</span> <span className="ml-2 font-medium">{order.address || '—'}</span></div>
-          <div><span className="text-gray-500">Điện thoại:</span> <span className="ml-2 font-medium">{order.phone || '—'}</span></div>
-          <div><span className="text-gray-500">Thanh toán:</span> <span className="ml-2 font-medium text-blue-700">{order.paymentMethod}</span></div>
-          {order.note && <div className="col-span-2"><span className="text-gray-500">Ghi chú:</span> <span className="ml-2 font-medium bg-yellow-50 text-yellow-800 px-3 py-1 rounded inline-block">{order.note}</span></div>}
+        <div className="bg-zinc-50 rounded-xl p-5 grid md:grid-cols-2 gap-4 text-sm">
+          <div><span className="text-zinc-500">Giao đến:</span> <span className="ml-2 font-medium">{order.address || '—'}</span></div>
+          <div><span className="text-zinc-500">Điện thoại:</span> <span className="ml-2 font-medium">{order.phone || '—'}</span></div>
+          <div><span className="text-zinc-500">Thanh toán:</span> <span className="ml-2 font-medium">{order.paymentMethod} ({PAYMENT_LABELS[order.paymentStatus]})</span></div>
+          {order.note && <div className="md:col-span-2"><span className="text-zinc-500">Ghi chú:</span> <span className="ml-2 font-medium">{order.note}</span></div>}
         </div>
 
-        <div className="flex justify-between items-center mt-6 pt-6 border-t border-gray-100">
-          <div className="text-gray-500">Đơn hàng này được cập nhật theo thời gian thực.</div>
-          <div className="text-right">
-            <span className="text-gray-500 font-medium mr-3 text-lg">Tổng hóa đơn:</span>
-            <span className="text-3xl font-black text-red-500">
-              {(order.totalAmount || order.total || 0).toLocaleString('vi-VN')} ₫
-            </span>
+        <div className="grid md:grid-cols-2 gap-8 md:gap-12 mt-8">
+          <div>
+            <h2 className="text-base mb-4">Lịch sử đơn hàng</h2>
+            <ol className="border-l border-zinc-300 space-y-5 pl-5 ml-1">
+              {(order.history || []).map((h, idx) => (
+                <li key={idx} className="relative text-sm before:absolute before:-left-[25px] before:top-1.5 before:w-2.5 before:h-2.5 before:rounded-full before:bg-zinc-950">
+                  <p className="font-semibold text-zinc-800">{HISTORY_LABELS[h.status] || h.status}</p>
+                  {h.note && h.note !== HISTORY_LABELS[h.status] && <p className="text-zinc-600">{h.note}</p>}
+                  <p className="text-xs text-zinc-400">{new Date(h.createdAt).toLocaleString('vi-VN')}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="text-sm space-y-3 text-zinc-700">
+            <div className="flex justify-between"><span>Tiền hàng</span><span>{money(order.subtotal)}</span></div>
+            {order.discount > 0 && <div className="flex justify-between text-green-700"><span>Mã giảm giá {order.couponCode}</span><span>-{money(order.discount)}</span></div>}
+            <div className="flex justify-between"><span>Phí vận chuyển</span><span>{money(order.shippingFee)}</span></div>
+            {order.shippingDiscount > 0 && <div className="flex justify-between text-green-700"><span>Giảm phí ship {order.shippingCouponCode}</span><span>-{money(order.shippingDiscount)}</span></div>}
+            {order.paymentStatus?.startsWith('REFUND') && <div className="flex justify-between font-semibold text-amber-700"><span>{PAYMENT_LABELS[order.paymentStatus]}</span><span>{money(order.refundAmount)}</span></div>}
+            {order.returnRequest && <p className="bg-amber-50 text-amber-900 rounded-lg p-3">{RETURN_LABELS[order.returnRequest.status]}. Lý do: {order.returnRequest.reason}</p>}
+            <div className="flex justify-between items-baseline pt-4 border-t border-zinc-200 font-semibold text-zinc-950">
+              <span className="text-base">Tổng cộng</span>
+              <span className="text-2xl">{money(order.totalAmount || order.total)}</span>
+            </div>
           </div>
         </div>
       </div>

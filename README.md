@@ -1,234 +1,131 @@
-<p align="center">
-  <img src="https://img.shields.io/badge/Node.js-v20+-339933?style=for-the-badge&logo=node.js&logoColor=white" />
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
-  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" />
-  <img src="https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white" />
-  <img src="https://img.shields.io/badge/Socket.io-010101?style=for-the-badge&logo=socket.io&logoColor=white" />
-  <img src="https://img.shields.io/badge/TailwindCSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" />
-</p>
+# S-Mart Sport Shop
 
-<h1 align="center">🏆 S-Mart — Fullstack E-Commerce Platform</h1>
+Website bán đồ thể thao: khách tìm sản phẩm, đặt hàng, thanh toán VNPay hoặc trả tiền khi nhận, chat với cửa hàng. Cửa hàng quản lý sản phẩm, đơn hàng, khuyến mãi và doanh thu trên trang quản trị.
 
-<p align="center">
-  <strong>A production-ready, fullstack e-commerce platform built with Clean Architecture & Domain-Driven Design.</strong>
-  <br />
-  Featuring real-time chat, AI-powered semantic search, VNPay payment integration, and a comprehensive admin dashboard.
-</p>
+![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4-6DB33F?logo=springboot&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-<p align="center">
-  <a href="https://s-mart-ecommerce.vercel.app/"><strong>🌐 Live Demo</strong></a> &nbsp;·&nbsp;
-  <a href="#-architecture"><strong>🏗 Architecture</strong></a> &nbsp;·&nbsp;
-  <a href="#-features"><strong>✨ Features</strong></a> &nbsp;·&nbsp;
-  <a href="#-getting-started"><strong>🚀 Getting Started</strong></a>
-</p>
+![Trang chủ S-Mart](doc/demo-screenshot.png)
 
----
+<details>
+<summary>Xem trang chi tiết sản phẩm</summary>
 
-<p align="center">
-  <img src="doc/demo-screenshot.png" alt="S-Mart Homepage" width="100%" />
-</p>
+![Trang chi tiết sản phẩm](doc/demo-product.png)
 
----
+</details>
 
-## ✨ Features
+## Chức năng chính
 
-| Category | Details |
-|---|---|
-| **🔐 Authentication** | JWT + BCrypt, OTP email verification, Google OAuth 2.0, Role-based access (Admin/Customer) |
-| **🛒 Shopping** | Product variants (Size/Color), real-time cart sync, coupon system, product reviews with images |
-| **💳 Payment** | VNPay (Sandbox) integration, COD support, auto order status management |
-| **💬 Real-time Chat** | Socket.io-based live chat between customers & admin with unread message indicators |
-| **🔔 Notifications** | Instant push notifications for order status changes via WebSocket |
-| **🤖 AI Search** | Google Gemini vector embeddings for semantic search — understands intent, not just keywords |
-| **🔍 Text Search** | Vietnamese-optimized search (diacritics-insensitive, multi-field, tokenized) |
-| **📊 Admin Dashboard** | Revenue charts (monthly/yearly), order analytics, product/category/user CRUD, PDF report export |
-| **☁️ Cloud Upload** | Cloudinary integration for product & review images |
+- **Mua sắm:** sản phẩm nhiều màu và size, giỏ hàng, đánh giá kèm ảnh
+- **Tìm kiếm:** theo từ khóa, hoặc theo ý nghĩa câu hỏi bằng Google Gemini
+- **Khuyến mãi:** voucher giảm giá, miễn phí vận chuyển, flash sale có giới hạn suất
+- **Đơn hàng:** COD và VNPay, theo dõi, hủy đơn, trả hàng và hoàn tiền
+- **Tức thời:** chat với cửa hàng và thông báo đơn hàng qua Socket.IO
+- **Tài khoản:** email có xác minh OTP, đăng nhập Google, ba quyền khách hàng, nhân viên và quản trị
+- **Quản trị:** thống kê doanh thu, xuất PDF, quản lý sản phẩm, đơn hàng, khuyến mãi, tài khoản
 
----
-
-## 🏗 Architecture
-
-The backend follows **Clean Architecture** with **Domain-Driven Design (DDD)** principles, ensuring clear separation of concerns and high maintainability.
-
-```
-backend/
-├── src/
-│   ├── domain/                # 🧠 Core Business Logic (Zero Dependencies)
-│   │   ├── entities/          #    Order, Product, User entities
-│   │   ├── value-objects/     #    Money, Email, OrderStatus
-│   │   ├── services/          #    Domain services (pricing, validation)
-│   │   └── __tests__/         #    Unit tests for domain logic
-│   │
-│   ├── application/           # 📋 Use Cases & Business Rules
-│   │   └── use-cases/         #    PlaceOrder, ProcessPayment, etc.
-│   │
-│   ├── infrastructure/        # 🔧 External Concerns
-│   │   ├── persistence/       #    Prisma ORM repositories
-│   │   ├── external-services/ #    VNPay, Cloudinary, Gemini AI
-│   │   ├── security/          #    JWT, BCrypt implementations
-│   │   ├── socket/            #    Socket.io real-time services
-│   │   └── config/            #    Environment & app configuration
-│   │
-│   └── interface/             # 🌐 HTTP Layer
-│       ├── routes/            #    Express route handlers
-│       └── middlewares/       #    Auth, CORS, error handling
-│
-frontend/
-├── src/
-│   ├── components/            #    Reusable UI components
-│   ├── pages/                 #    Route-level page components
-│   │   └── admin/             #    Admin dashboard pages
-│   ├── layouts/               #    MainLayout, AdminLayout, AuthLayout
-│   ├── services/              #    API service layer (Axios)
-│   ├── context/               #    AuthContext, CartContext (React Context)
-│   └── hooks/                 #    Custom hooks (useUnreadChat, etc.)
-```
-
-### System Design
-
-```mermaid
-graph TB
-    subgraph Frontend["Frontend (React + Vite)"]
-        UI[UI Components]
-        CTX[Context State]
-        SVC[API Services]
-    end
-
-    subgraph Backend["Backend (Node.js + TypeScript)"]
-        RT[Express Routes]
-        UC[Use Cases]
-        DOM[Domain Layer]
-        REPO[Prisma Repositories]
-    end
-
-    subgraph External["External Services"]
-        DB[(PostgreSQL)]
-        VNPAY[VNPay Gateway]
-        GEMINI[Google Gemini AI]
-        CLOUD[Cloudinary CDN]
-        SMTP[SMTP Email]
-    end
-
-    UI --> CTX
-    CTX --> SVC
-    SVC -->|REST API| RT
-    SVC <-->|WebSocket| SOCK[Socket.io]
-    RT --> UC --> DOM --> REPO --> DB
-    UC --> VNPAY
-    UC --> GEMINI
-    UC --> CLOUD
-    UC --> SMTP
-    SOCK --> RT
-```
-
----
-
-## 🛠 Tech Stack
-
-### Backend
-| Technology | Purpose |
-|---|---|
-| **Node.js v20+** & **TypeScript** | Runtime & type safety |
-| **Express.js** | HTTP framework |
-| **Prisma ORM** | Type-safe database access & migrations |
-| **PostgreSQL** | Primary relational database |
-| **Socket.io** | Real-time bidirectional communication |
-| **JWT + BCrypt** | Authentication & password hashing |
-| **Google Gemini AI** | Vector embeddings for semantic search |
-| **Cloudinary** | Cloud-based image management |
-| **Nodemailer** | Email OTP & notifications |
-
-### Frontend
-| Technology | Purpose |
-|---|---|
-| **React 19** + **Vite** | SPA framework & build tool |
-| **TailwindCSS v4** | Utility-first CSS framework |
-| **Framer Motion** | Animations & transitions |
-| **Recharts** | Dashboard data visualization |
-| **Socket.io-client** | Real-time WebSocket client |
-| **React Router v6** | Client-side routing |
-| **React Toastify** | Toast notifications |
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- **Node.js** v20+ & **npm**
-- **PostgreSQL** (local or cloud instance)
-
-### 1. Clone the Repository
+## Chạy nhanh bằng Docker
 
 ```bash
 git clone https://github.com/huynh159/sport-ecommerce.git
 cd sport-ecommerce
+docker compose up -d --build
 ```
 
-### 2. Setup Backend
+| Địa chỉ | Nội dung |
+|---|---|
+| http://localhost:3001 | Trang web |
+| http://localhost:8080/health | Kiểm tra backend |
+
+Lần chạy đầu tiên tự tạo bảng, nạp sản phẩm và đơn hàng mẫu.
+
+### Tạo tài khoản quản trị
+
+1. Đăng ký tài khoản trên web. Khi chưa cấu hình email, mã OTP nằm trong log:
+
+   ```bash
+   docker compose logs backend
+   ```
+
+2. Cấp quyền quản trị, thay bằng email của bạn:
+
+   ```bash
+   docker compose exec postgres psql -U postgres -d sport_shop_demo -c "UPDATE users SET role = 'ADMIN' WHERE email = 'email-cua-ban'"
+   ```
+
+3. Đăng xuất, đăng nhập lại rồi mở http://localhost:3001/admin.
+
+### Dịch vụ ngoài
+
+Web chạy được khi chưa có các dịch vụ này, nhưng chức năng tương ứng sẽ tắt: thanh toán VNPay, tải ảnh (Cloudinary), tìm kiếm AI (Gemini), gửi email (Brevo). Muốn bật thì chép `.env.example` thành `.env`, điền khóa rồi chạy lại `docker compose up -d`.
+
+## Chạy khi phát triển
+
+Cần JDK 21 trở lên, npm 10 trở lên và Docker để chạy PostgreSQL. Nếu đã chạy cả dự án bằng Docker, dừng hai phần sẽ chạy trực tiếp: `docker compose stop backend frontend`.
 
 ```bash
+# Database, cổng 5433
+docker compose up -d postgres
+
+# Backend, cổng 8080 (Windows CMD hoặc PowerShell: dùng .\mvnw.cmd)
 cd backend
-cp .env.example .env        # Configure your environment variables
-npm install
-npx prisma db push          # Push schema to database
-npx prisma db seed          # Seed sample data
-npm run dev                 # Start dev server at http://localhost:8080
-```
+./mvnw spring-boot:run
 
-### 3. Setup Frontend
-
-```bash
+# Frontend, cổng 3001 (mở cửa sổ lệnh khác)
 cd frontend
 npm install
-npm run dev                 # Start dev server at http://localhost:3001
+npm run dev
 ```
 
-### 4. Demo Accounts
-
-| Role | Email | Password |
-|---|---|---|
-| 🔑 Admin | `admin@smart.com` | `123456` |
-| 👤 Customer | `customer@gmail.com` | `123456` |
-
----
-
-## 📁 Project Documentation
-
-| Document | Description |
-|---|---|
-| [`CODEMAP.md`](CODEMAP.md) | **Code flow map** — traces every feature from frontend → backend → database |
-| [`doc/API_Documentation.md`](doc/API_Documentation.md) | Complete REST API endpoint reference |
-| [`doc/PROJECT_STATUS.md`](doc/PROJECT_STATUS.md) | Project completion status & milestones |
-| [`rules.md`](rules.md) | OOD compliance rules & domain logic patterns |
-
----
-
-## 🧪 Testing
+Backend mặc định kết nối tới database `sport_shop`. Docker tạo sẵn `sport_shop_demo`, nên cần đặt biến môi trường trước khi chạy backend:
 
 ```bash
-cd backend
-npm test                    # Run domain layer unit tests (Vitest)
+# Bash
+export DATABASE_URL=postgresql://postgres:1@localhost:5433/sport_shop_demo
+
+# PowerShell
+$env:DATABASE_URL = "postgresql://postgres:1@localhost:5433/sport_shop_demo"
 ```
 
-Domain layer tests cover:
-- Order entity state machine (PENDING → CONFIRMED → SHIPPING → DELIVERED)
-- Money value object validation
-- Pricing strategy patterns
+Muốn nạp dữ liệu mẫu vào database trống thì đặt thêm `SEED_CATALOG=true` và `SEED_DEMO_DATA=true`.
 
----
+## Kiểm thử
 
-## 📦 Deployment
+```bash
+cd backend && ./mvnw verify                  # tự mở PostgreSQL riêng, không cần Docker
+cd frontend && npm run lint && npm run build
+```
 
-| Service | Platform | URL |
-|---|---|---|
-| Frontend | Vercel | [s-mart-ecommerce.vercel.app](https://s-mart-ecommerce.vercel.app/) |
-| Backend | Render | `sport-shop-backend.onrender.com` |
-| Database | PostgreSQL (Cloud) | Managed instance |
+## Kiến trúc
 
----
+```mermaid
+graph LR
+    FE[React] -->|REST| BE[Spring Boot]
+    FE <-->|Socket.IO| BE
+    BE --> DB[(PostgreSQL)]
+    BE --> EXT[VNPay, Gemini, Cloudinary, Brevo, GHTK]
+```
 
-<p align="center">
-  Built with ❤️ using Clean Architecture & Domain-Driven Design
-</p>
+```
+backend/             Máy chủ Java: controller, service, repository, entity
+frontend/            Giao diện React
+doc/                 Tài liệu và ảnh minh họa
+.github/             Kiểm thử và phát hành tự động
+docker-compose.yml   Chạy toàn bộ dự án trên máy
+render.yaml          Cấu hình backend trên Render
+```
+
+## Tài liệu
+
+| Tài liệu | Nội dung |
+|---|---|
+| [Mô tả dự án](doc/MO_TA_DU_AN.md) | Người dùng, chức năng, luồng đơn hàng |
+| [Kiến trúc backend](doc/KIEN_TRUC.md) | Các lớp, bảo mật, database, cách thêm chức năng |
+| [Danh sách API](doc/API_Documentation.md) | Đường dẫn, quyền, dữ liệu gửi |
+| [Hướng dẫn backend](backend/README.md) | Quy tắc nghiệp vụ, biến môi trường, đưa lên Render, Vercel và Neon |
+| [CODEMAP](CODEMAP.md) | Tra file cần sửa theo chức năng |
+
+Ảnh và thông tin sản phẩm mẫu thuộc về chủ sở hữu tương ứng, chỉ dùng để trình diễn.

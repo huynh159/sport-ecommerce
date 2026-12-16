@@ -48,16 +48,14 @@ function VerifyOtp() {
 
   return (
     <div>
-      <h2 className='text-3xl font-bold text-center text-gray-800 mb-6 border-b pb-4'>
-        Xác thực Email
-      </h2>
-      <p className='text-center text-gray-600 mb-6 text-sm leading-relaxed'>
-        Chúng tôi đã gửi một mã gồm <span className='font-bold text-gray-800'>6 số</span> đến email: <br/> 
-        <span className='text-blue-600 font-semibold'>{email}</span>
+      <h1 className="page-title">Xác thực email</h1>
+      <p className='mt-3 mb-8 text-zinc-600 text-sm leading-relaxed'>
+        Chúng tôi đã gửi một mã gồm <span className='font-bold text-zinc-800'>6 số</span> đến email: <br/> 
+        <span className='text-zinc-950 font-semibold'>{email}</span>
       </p>
       <form onSubmit={handleVerify} className='space-y-6'>
         <div>
-          <label className='block text-sm font-medium text-gray-700 mb-2 text-center'>
+          <label className='label'>
             Nhập mã OTP
           </label>
           <input
@@ -65,14 +63,14 @@ function VerifyOtp() {
             maxLength={6}
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ''))}
-            className='w-full px-4 py-3 text-center text-2xl tracking-widest border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all'
+            className='input text-center !text-2xl tracking-[0.4em] tabular-nums'
             placeholder='000000'
             required
           />
         </div>
         <div className='text-center text-sm'>
           {timeLeft > 0 ? (
-            <p className='text-gray-500'>
+            <p className='text-zinc-500'>
               Mã sẽ hết hạn sau: <span className='text-red-500 font-bold'>{formatTime(timeLeft)}</span>
             </p>
           ) : (
@@ -82,13 +80,13 @@ function VerifyOtp() {
         <button
           type='submit'
           disabled={isLoading || timeLeft === 0}
-          className='w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors disabled:bg-blue-400 disabled:cursor-not-allowed'
+          className='btn-primary w-full !py-3'
         >
           {isLoading ? 'Đang xác thực...' : 'Xác thực tài khoản'}
         </button>
       </form>
       <div className='mt-6 text-center'>
-        <Link to='/login' className='text-sm text-gray-500 hover:text-gray-800 underline'>
+        <Link to='/login' className='text-sm text-zinc-500 hover:text-zinc-800 underline'>
           Quay lại Đăng nhập
         </Link>
       </div>

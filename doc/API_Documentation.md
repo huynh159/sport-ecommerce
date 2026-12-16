@@ -1,105 +1,145 @@
-# 📜 Tài Liệu Đặc Tả API (API Documentation)
+# Danh sách API
 
-Tài liệu này được biên soạn nhằm mục đích phục vụ cho việc **Viết báo cáo đồ án/dự án**. Danh sách các API được liệt kê chi tiết dưới dạng bảng để dễ dàng copy/paste sang Word/PDF.
+Địa chỉ gốc khi chạy trên máy: `http://localhost:8080`. Dữ liệu gửi và nhận dạng JSON.
 
----
+API cần đăng nhập phải có header `Authorization: Bearer <token>`. Lỗi trả về dạng `{ "error": "...", "message": "..." }`.
 
-## 1. Module Xác Thực & Phân Quyền (Authentication & Security)
+Cột **Quyền**: *Công khai*, *Đăng nhập* (mọi tài khoản), *Cửa hàng* (`ADMIN` hoặc `STAFF`), *Admin*.
 
-Các API quản lý tài khoản người dùng, đăng ký, đăng nhập và bảo mật.
+## Tài khoản
 
-| Method | Endpoint | Chi Tiết / Chức Năng | Phân Quyền | Body / Tham Số |
-| :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Đăng ký tài khoản mới. | Public | `{ email, password }` |
-| `POST` | `/api/auth/verify-otp` | Xác thực OTP để kích hoạt tài khoản. | Public | `{ email, otp }` |
-| `POST` | `/api/auth/login` | Đăng nhập hệ thống, trả về JWT Token. | Public | `{ email, password }` |
-| `POST` | `/api/auth/forgot-password` | Gửi OTP khôi phục mật khẩu. | Public | `{ email }` |
-| `POST` | `/api/auth/reset-password` | Đặt lại mật khẩu mới bằng OTP. | Public | `{ email, otp, newPassword }` |
-| `POST` | `/api/auth/google-login` | Đăng nhập bằng tài khoản Google (OAuth2). | Public | `{ idToken }` |
+| Method | Đường dẫn | Chức năng | Quyền | Dữ liệu gửi |
+|---|---|---|---|---|
+| POST | `/api/auth/register` | Đăng ký, gửi OTP | Công khai | `email, password` |
+| POST | `/api/auth/verify-otp` | Xác minh email | Công khai | `email, otp` |
+| POST | `/api/auth/login` | Đăng nhập, trả về token | Công khai | `email, password` |
+| POST | `/api/auth/google-login` | Đăng nhập Google | Công khai | `idToken` |
+| POST | `/api/auth/forgot-password` | Gửi OTP đặt lại mật khẩu | Công khai | `email` |
+| POST | `/api/auth/reset-password` | Đặt lại mật khẩu | Công khai | `email, otp, newPassword` |
+| PUT | `/api/auth/change-password` | Đổi mật khẩu | Đăng nhập | `currentPassword, newPassword` |
+| GET | `/api/auth/me` | Thông tin tài khoản | Đăng nhập | |
 
----
+## Sản phẩm và danh mục
 
-## 2. Module Cửa Hàng & Hàng Hóa (Products & Categories)
+| Method | Đường dẫn | Chức năng | Quyền | Dữ liệu gửi |
+|---|---|---|---|---|
+| GET | `/api/products` | Danh sách, tìm kiếm | Công khai | Query: `page, size, search, categoryId` |
+| GET | `/api/products/search/ai` | Tìm kiếm AI | Công khai | Query: `q, limit` |
+| GET | `/api/products/pinned` | Sản phẩm được ghim | Công khai | |
+| GET | `/api/products/category/{categoryId}` | Theo danh mục | Công khai | |
+| GET | `/api/products/{id}` | Một sản phẩm | Công khai | |
+| GET | `/api/products/{id}/detail` | Sản phẩm kèm đánh giá | Công khai | |
+| GET | `/api/products/{id}/recommend` | Sản phẩm tương tự | Công khai | |
+| GET | `/api/products/admin/all` | Danh sách gồm cả sản phẩm ẩn | Admin | Query như trên |
+| POST | `/api/products` | Thêm sản phẩm | Admin | Thông tin sản phẩm |
+| PUT | `/api/products/{id}` | Sửa sản phẩm | Admin | Thông tin sản phẩm |
+| PUT | `/api/products/{id}/pin` | Ghim hoặc bỏ ghim | Admin | |
+| DELETE | `/api/products/{id}` | Xóa; đã có đơn hàng thì chuyển sang ẩn | Admin | |
+| POST | `/api/products/embed-all` | Tạo lại vector tìm kiếm AI | Admin | |
+| GET | `/api/products/embed-status` | Số sản phẩm đã có vector | Admin | |
+| GET | `/api/categories` | Danh sách danh mục | Công khai | |
+| POST | `/api/categories` | Thêm danh mục | Admin | `name, description` |
+| PUT, DELETE | `/api/categories/{id}` | Sửa, xóa danh mục | Admin | `name, description` |
+| POST | `/api/upload/image` | Tải ảnh lên Cloudinary | Đăng nhập | Form-data: `image` |
 
-Các API phục vụ truy vấn danh mục và sản phẩm.
+## Đánh giá
 
-| Method | Endpoint | Chi Tiết / Chức Năng | Phân Quyền | Body / Tham Số |
-| :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/categories` | Lấy danh sách danh mục sản phẩm. | Public | N/A |
-| `GET` | `/api/products` | Lấy Ds sản phẩm (có phân trang, search).| Public | Query: `page, size, search` |
-| `GET` | `/api/products/{id}/detail`| Lấy chi tiết sản phẩm + số lượng đã bán. | Public | Path: `id` |
-| `GET` | `/api/products/category/{id}`| Lấy sản phẩm theo mã danh mục. | Public | Path: `categoryId` |
+| Method | Đường dẫn | Chức năng | Quyền | Dữ liệu gửi |
+|---|---|---|---|---|
+| GET | `/api/reviews/product/{productId}` | Đánh giá của sản phẩm | Công khai | |
+| GET | `/api/reviews/product/{productId}/stats` | Điểm trung bình, số lượng theo sao | Công khai | |
+| GET | `/api/reviews/my` | Đánh giá của tôi | Đăng nhập | |
+| POST | `/api/reviews` | Đánh giá món đã nhận | Đăng nhập | `orderItemId, rating, comment, images, variation` |
+| PUT | `/api/reviews/{id}` | Sửa đánh giá | Đăng nhập | `rating, comment, images` |
+| PUT | `/api/reviews/{id}/like` | Thích hoặc bỏ thích | Đăng nhập | |
 
----
+## Giỏ hàng
 
-## 3. Module Chăm Sóc Khách Hàng (Reviews)
+| Method | Đường dẫn | Chức năng | Quyền | Dữ liệu gửi |
+|---|---|---|---|---|
+| GET | `/api/cart` | Xem giỏ | Đăng nhập | |
+| POST | `/api/cart` | Thêm vào giỏ | Đăng nhập | `productId, quantity, color, size` |
+| PUT | `/api/cart/{id}` | Đổi số lượng | Đăng nhập | Query: `quantity` |
+| DELETE | `/api/cart/{id}` | Xóa một món | Đăng nhập | |
+| DELETE | `/api/cart/clear` | Xóa cả giỏ | Đăng nhập | |
 
-Các API đánh giá sản phẩm từ người dùng.
+## Đơn hàng và thanh toán
 
-| Method | Endpoint | Chi Tiết / Chức Năng | Phân Quyền | Body / Tham Số |
-| :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/reviews` | Viết đánh giá (chỉ áp dụng nếu đã mua hàng).| USER | `{ productId, rating, comment }` |
-| `GET` | `/api/reviews/product/{id}`| Xem toàn bộ đánh giá của 1 sản phẩm. | Public | Path: `productId` |
-| `GET` | `/api/reviews/product/{id}/stats`| Xem số sao TB và tổng lượt mua thực tế. | Public | Path: `productId` |
+| Method | Đường dẫn | Chức năng | Quyền | Dữ liệu gửi |
+|---|---|---|---|---|
+| POST | `/api/orders/calculate-fee` | Tính phí giao hàng | Đăng nhập | `province, district, ward, weight` |
+| POST | `/api/orders/quote` | Xem trước tổng tiền | Đăng nhập | Như đặt hàng |
+| POST | `/api/orders` | Đặt hàng | Đăng nhập | Xem bên dưới |
+| GET | `/api/orders` | Đơn của tôi | Đăng nhập | |
+| GET | `/api/orders/{id}` | Chi tiết và lịch sử đơn | Chủ đơn, Cửa hàng | |
+| PUT | `/api/orders/{id}/cancel` | Hủy khi chưa giao | Chủ đơn | `reason` |
+| POST | `/api/orders/{id}/return` | Yêu cầu trả hàng | Chủ đơn | `reason, images` |
+| POST | `/api/payment/vnpay/create-payment` | Lấy địa chỉ thanh toán | Chủ đơn | Query: `orderId` |
+| GET | `/api/payment/vnpay-ipn` | VNPay báo kết quả | Công khai, kiểm tra chữ ký | Do VNPay gửi |
+| GET | `/api/payment/vnpay-callback` | Khách quay về từ VNPay | Công khai, kiểm tra chữ ký | Do VNPay gửi |
 
----
+Dữ liệu đặt hàng:
 
-## 4. Module Giỏ Hàng (Shopping Cart)
+| Trường | Ý nghĩa |
+|---|---|
+| `cartItemIds` hoặc `items` | Món trong giỏ, hoặc danh sách `{productId, quantity, color, size}` khi mua ngay |
+| `address, phone, note` | Thông tin nhận hàng; `address` và `phone` bắt buộc |
+| `province, district, ward` | Dùng để tính phí giao hàng |
+| `paymentMethod` | `COD` (mặc định) hoặc `VNPAY` |
+| `couponCode, shippingCouponCode` | Mã giảm giá, mã miễn phí vận chuyển |
+| `expectedTotal` | Tổng tiền khách đang thấy; giá thật cao hơn thì đơn bị từ chối (409) |
+| `idempotencyKey` | Gửi lại cùng khóa thì nhận lại đơn cũ, không tạo đơn mới |
 
-API thao tác với giỏ hàng của tài khoản đang đăng nhập.
+## Khuyến mãi
 
-| Method | Endpoint | Chi Tiết / Chức Năng | Phân Quyền | Body / Tham Số |
-| :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/cart` | Lấy thông tin giỏ hàng của người dùng. | USER | N/A |
-| `POST` | `/api/cart` | Thêm sản phẩm vào giỏ hàng. | USER | `{ productId, quantity }` |
-| `PUT` | `/api/cart/{itemId}` | Cập nhật số lượng món hàng. | USER | Query: `quantity` |
-| `DELETE`| `/api/cart/{itemId}` | Xóa một mặt hàng khỏi giỏ. | USER | Path: `cartItemId` |
-| `DELETE`| `/api/cart/clear` | Làm sạch toàn bộ giỏ hàng. | USER | N/A |
+| Method | Đường dẫn | Chức năng | Quyền | Dữ liệu gửi |
+|---|---|---|---|---|
+| GET | `/api/coupons/public` | Voucher đang có | Công khai | |
+| GET | `/api/coupons/available` | Voucher dùng được cho đơn | Đăng nhập | Query: `subtotal, shippingFee` |
+| GET | `/api/coupons/apply/{code}` | Kiểm tra một mã | Đăng nhập | |
+| GET, POST | `/api/admin/coupons` | Danh sách, tạo voucher | Admin | Thông tin voucher |
+| PUT | `/api/admin/coupons/{id}` | Sửa voucher | Admin | Thông tin voucher |
+| PUT | `/api/admin/coupons/{id}/toggle` | Bật hoặc tắt | Admin | |
+| DELETE | `/api/coupons/{id}` | Xóa voucher | Admin | |
+| GET | `/api/flash-sales` | Flash sale đang và sắp diễn ra | Công khai | |
+| GET, POST | `/api/admin/flash-sales` | Danh sách, tạo flash sale | Admin | `name, startAt, endAt, items` |
+| PUT, DELETE | `/api/admin/flash-sales/{id}` | Sửa, xóa flash sale | Admin | Như trên |
 
----
+Thông tin voucher: `code, name, type` (`PERCENT`, `FIXED`, `FREE_SHIPPING`), `discountPercent, discountAmount, maxDiscount, minOrderAmount, startAt, expiryDate, quantity, perUserLimit, isActive`.
 
-## 5. Module Thanh Toán & Đơn Hàng (Order & Payment)
+## Quản trị
 
-API liên quan đến Chốt đơn và cổng thanh toán VNPay.
+| Method | Đường dẫn | Chức năng | Quyền | Dữ liệu gửi |
+|---|---|---|---|---|
+| GET | `/api/admin/stats` | Số liệu tổng quan | Admin | Query: `year, range, startDate, endDate` |
+| GET | `/api/admin/users` | Danh sách tài khoản | Admin | |
+| PUT | `/api/admin/users/{id}/toggle-lock` | Khóa hoặc mở khóa | Admin | |
+| GET | `/api/admin/orders` | Mọi đơn hàng | Cửa hàng | |
+| PUT | `/api/admin/orders/{id}/status` | Đổi trạng thái đơn | Cửa hàng | `status, reason` |
+| PUT | `/api/admin/orders/{id}/refund` | Xác nhận đã hoàn tiền | Cửa hàng | `note` |
+| PUT | `/api/admin/returns/{id}/approve` | Duyệt trả hàng | Cửa hàng | `refundAmount, note` |
+| PUT | `/api/admin/returns/{id}/reject` | Từ chối trả hàng | Cửa hàng | `note` |
+| PUT | `/api/admin/returns/{id}/receive` | Đã nhận lại hàng | Cửa hàng | `restock, note` |
 
-| Method | Endpoint | Chi Tiết / Chức Năng | Phân Quyền | Body / Tham Số |
-| :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/coupons/apply/{code}`| Kiểm tra và tính phần trăm mã giảm giá. | USER | Path: `code` |
-| `POST` | `/api/orders` | Checkout, tạo đơn hàng mới, trừ tồn kho. | USER | `{ paymentMethod, couponCode, address, phone, note, cartItemIds }` |
-| `GET` | `/api/orders` | Lịch sử mua hàng của khách. | USER | N/A |
-| `GET` | `/api/orders/{id}` | Chi tiết luồng của 1 đơn hàng cá nhân. | USER | Path: `id` |
-| `PUT` | `/api/orders/{id}/cancel` | Hủy đơn hàng (khi đang PENDING/PROCESSING). | USER | Path: `id` |
-| `GET` | `/api/payment/create-payment`| Tạo link thanh toán VNPay. | USER | Query: `amount, orderInfo` |
-| `GET` | `/api/payment/vnpay-callback`| Endpoint VNPay gọi về khi thanh toán xong. | Public | Params trả về từ VNPay |
+## Chat và thông báo
 
----
+| Method | Đường dẫn | Chức năng | Quyền | Dữ liệu gửi |
+|---|---|---|---|---|
+| POST | `/api/chat/send` | Gửi tin nhắn | Đăng nhập | `content`; cửa hàng gửi thêm `receiverId` |
+| GET | `/api/chat/history/{partnerId}` | Lịch sử; khách chỉ xem được của mình | Đăng nhập | |
+| GET | `/api/chat/conversations` | Mọi hội thoại | Cửa hàng | |
+| PUT | `/api/chat/mark-seen/{partnerId}` | Đánh dấu đã xem | Đăng nhập | |
+| GET | `/api/chat/unread-count` | Số tin chưa đọc | Đăng nhập | |
+| PUT | `/api/chat/{id}/recall` | Thu hồi tin của mình | Đăng nhập | |
+| GET | `/api/chat/admin-id` | Id tài khoản cửa hàng | Công khai | |
+| GET | `/api/notifications` | Thông báo của tôi | Đăng nhập | |
+| PUT | `/api/notifications/{id}/read` | Đánh dấu đã đọc | Đăng nhập | |
+| DELETE | `/api/notifications/{id}` | Xóa thông báo | Đăng nhập | |
 
-## 6. Module Admin (Quản Trị Hệ Thống)
+Kết nối Socket.IO tới cùng địa chỉ, gửi token trong `auth: { token }`. Danh sách sự kiện nằm trong [KIEN_TRUC.md](KIEN_TRUC.md#tức-thời-socketio).
 
-Các API quản lý tài nguyên của hệ thống (Yêu cầu Role: ADMIN).
+## Hệ thống
 
-| Method | Endpoint | Chi Tiết / Chức Năng | Phân Quyền | Body / Tham Số |
-| :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/admin/stats` | Lấy dữ liệu thống kê cho Admin (Tổng doanh thu các đơn đã giao, tổng đơn). | ADMIN | N/A |
-| `GET` | `/api/orders/admin` | Xem tất cả đơn hàng trên hệ thống. | ADMIN | N/A |
-| `PUT` | `/api/orders/admin/{id}/status`| Cập nhật trạng thái đơn (kèm theo auto push message realtime xuống client). | ADMIN | Query: `status` |
-| `GET` | `/api/admin/users` | Lấy danh sách toàn bộ khách hàng. | ADMIN | N/A |
-| `PUT` | `/api/admin/users/{id}/toggle-lock`| Khóa / Mở khóa tài khoản khách hàng. | ADMIN | Path: `id` |
-
----
-
-## 7. Module Chat & Notifications (Real-time WebSockets)
-
-Sử dụng thư viện `socket.io` cho giao tiếp Server-to-Client thời gian thực.
-
-| Method / Event | Tên Sự Kiện | Chi Tiết / Chức Năng | Phân Quyền | Dữ Liệu |
-| :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/chat/send` | Gửi tin nhắn đến một User/Admin thông qua REST API. | USER/ADMIN | `{ receiverId, content }` |
-| `GET` | `/api/chat/history/{id}` | Tải toàn bộ nội dung Chat Box. | USER/ADMIN | Path: `receiverId` |
-| `GET` | `/api/notifications` | Tải lịch sử thông báo. | USER/ADMIN | N/A |
-| `PUT` | `/api/notifications/{id}/read`| Đánh dấu đã đọc thông báo. | USER/ADMIN | Path: `id` |
-| `EMIT` | `register` | Khởi tạo connection và gán userId vào session Socket. | USER/ADMIN | `userId` |
-| `EMIT` | `sendMessage` | Client gửi tin nhắn trực tiếp qua Socket. | USER/ADMIN | `{ receiverId, content, senderId }` |
-| `ON`   | `receiveMessage` | Kênh user lắng nghe để nhận tin nhắn mới. | USER/ADMIN | JSON Body (Message) |
-| `ON`   | `notification` | Kênh lắng nghe các sự kiện đơn hàng/cập nhật hệ thống. | USER/ADMIN | JSON Body (`content`, `link`) |
-
+| Method | Đường dẫn | Chức năng | Quyền |
+|---|---|---|---|
+| GET | `/health` | Kiểm tra server còn chạy | Công khai |

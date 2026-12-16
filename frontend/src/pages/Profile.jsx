@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, KeyRound, Lock, Mail, Shield, User } from 'lucide-react';
+import { Calendar, Lock, Mail, Shield } from 'lucide-react';
 import { toast } from 'react-toastify';
 import authService from '../services/auth.service';
 
@@ -75,65 +75,48 @@ const Profile = () => {
   };
 
   if (loading) {
-    return <div className="p-10 text-center text-gray-500">Đang tải thông tin...</div>;
+    return <div className="p-10 text-center text-zinc-500">Đang tải thông tin...</div>;
   }
 
   if (!userInfo) return null;
 
   return (
-    <div className="max-w-5xl mx-auto mt-10 mb-10">
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-6">
-        <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          <div className="h-32 bg-gradient-to-r from-blue-500 to-blue-600" />
+    <div className="max-w-5xl mx-auto">
+      <h1 className="page-title mb-8">Tài khoản</h1>
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-6 items-start">
+        <section className="card">
+          <h2 className="text-lg mb-2">Thông tin</h2>
 
-          <div className="px-8 pb-8">
-            <div className="flex justify-between items-end -mt-12 mb-6">
-              <div className="w-24 h-24 bg-white rounded-2xl border-4 border-white shadow-lg flex items-center justify-center">
-                <User className="w-12 h-12 text-blue-500" />
-              </div>
-              <span className={`px-3 py-1 rounded-full text-xs font-semibold mb-2 ${
-                userInfo.role === 'ADMIN'
-                  ? 'bg-purple-100 text-purple-700'
-                  : 'bg-blue-100 text-blue-700'
-              }`}>
-                {userInfo.role || 'CUSTOMER'}
-              </span>
-            </div>
-
-            <h1 className="text-2xl font-bold text-gray-800 mb-1">
-              Hồ sơ tài khoản
-            </h1>
-
-            <div className="space-y-4 mt-6">
-              <div className="flex items-center gap-3 text-gray-600 bg-gray-50 px-4 py-3 rounded-xl">
-                <Mail className="w-5 h-5 text-blue-500 flex-shrink-0" />
+            <div className="divide-y divide-zinc-200">
+              <div className="flex items-center gap-4 py-4">
+                <Mail className="w-5 h-5 text-zinc-500 flex-shrink-0" />
                 <div>
-                  <p className="text-xs text-gray-400">Email</p>
+                  <p className="text-xs text-zinc-500">Email</p>
                   <p className="font-medium">{userInfo.email || '-'}</p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 text-gray-600 bg-gray-50 px-4 py-3 rounded-xl">
-                <Shield className="w-5 h-5 text-blue-500 flex-shrink-0" />
+              <div className="flex items-center gap-4 py-4">
+                <Shield className="w-5 h-5 text-zinc-500 flex-shrink-0" />
                 <div>
-                  <p className="text-xs text-gray-400">Vai trò</p>
+                  <p className="text-xs text-zinc-500">Vai trò</p>
                   <p className="font-medium">{userInfo.role || 'CUSTOMER'}</p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 text-gray-600 bg-gray-50 px-4 py-3 rounded-xl">
-                <Lock className="w-5 h-5 text-blue-500 flex-shrink-0" />
+              <div className="flex items-center gap-4 py-4">
+                <Lock className="w-5 h-5 text-zinc-500 flex-shrink-0" />
                 <div>
-                  <p className="text-xs text-gray-400">Trạng thái</p>
+                  <p className="text-xs text-zinc-500">Trạng thái</p>
                   <p className="font-medium">{userInfo.status || 'ACTIVE'}</p>
                 </div>
               </div>
 
               {userInfo.createdAt && (
-                <div className="flex items-center gap-3 text-gray-600 bg-gray-50 px-4 py-3 rounded-xl">
-                  <Calendar className="w-5 h-5 text-blue-500 flex-shrink-0" />
+                <div className="flex items-center gap-4 py-4">
+                  <Calendar className="w-5 h-5 text-zinc-500 flex-shrink-0" />
                   <div>
-                    <p className="text-xs text-gray-400">Ngày tạo tài khoản</p>
+                    <p className="text-xs text-zinc-500">Ngày tạo tài khoản</p>
                     <p className="font-medium">
                       {new Date(userInfo.createdAt).toLocaleString('vi-VN')}
                     </p>
@@ -144,58 +127,49 @@ const Profile = () => {
 
             <button
               onClick={handleLogout}
-              className="mt-8 w-full py-3 bg-red-50 text-red-600 font-semibold rounded-xl hover:bg-red-100 transition border border-red-100"
+              className="btn-outline mt-4"
             >
               Đăng xuất
             </button>
-          </div>
         </section>
 
-        <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 h-fit">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <KeyRound className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-gray-800">Đổi mật khẩu</h2>
-              <p className="text-sm text-gray-500">Cập nhật mật khẩu đăng nhập của tài khoản hiện tại.</p>
-            </div>
-          </div>
+        <section className="card">
+          <h2 className="text-lg mb-5">Đổi mật khẩu</h2>
 
           <form onSubmit={handleChangePassword} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Mật khẩu hiện tại</label>
+              <label className="label">Mật khẩu hiện tại</label>
               <input
                 type="password"
                 name="currentPassword"
                 value={passwordForm.currentPassword}
                 onChange={handlePasswordChange}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+                className="input"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Mật khẩu mới</label>
+              <label className="label">Mật khẩu mới</label>
               <input
                 type="password"
                 name="newPassword"
                 value={passwordForm.newPassword}
                 onChange={handlePasswordChange}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+                className="input"
                 minLength={6}
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Nhập lại mật khẩu mới</label>
+              <label className="label">Nhập lại mật khẩu mới</label>
               <input
                 type="password"
                 name="confirmPassword"
                 value={passwordForm.confirmPassword}
                 onChange={handlePasswordChange}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+                className="input"
                 minLength={6}
                 required
               />
@@ -204,7 +178,7 @@ const Profile = () => {
             <button
               type="submit"
               disabled={saving}
-              className="w-full py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition disabled:bg-blue-400 disabled:cursor-not-allowed"
+              className="btn-primary w-full"
             >
               {saving ? 'Đang cập nhật...' : 'Lưu mật khẩu mới'}
             </button>

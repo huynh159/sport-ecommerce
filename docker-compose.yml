@@ -5,37 +5,57 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: 1
-      POSTGRES_DB: sport_shop
+      POSTGRES_DB: sport_shop_demo
     ports:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d sport_shop_demo" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
   backend:
+    image: huynhf1/sport-backend:latest
     build:
-      context: ./new-backend
+      context: ./backend
     container_name: sport_shop_backend
     environment:
-      NODE_ENV: production
       PORT: 8080
-      DATABASE_URL: postgresql://postgres:1@postgres:5432/sport_shop?schema=public
-      JWT_SECRET: change-this-secret-before-deploy
+      # Database demo với sản phẩm thật. Muốn về dữ liệu cũ thì đổi sport_shop_demo thành sport_shop
+      DATABASE_URL: postgresql://postgres:1@postgres:5432/sport_shop_demo?schema=public
+      SEED_CATALOG: "true"
+      SEED_DEMO_DATA: "true"
+      # Chưa cấu hình email thì in mã OTP ra log để thử trên máy. Deploy thật phải bỏ dòng này
+      LOG_OTP: "true"
+      JWT_SECRET: ${JWT_SECRET:-change-this-secret-before-deploy}
       FRONTEND_BASE_URL: http://localhost:3001
       CORS_ORIGIN: http://localhost:3001
-      VNP_TMN_CODE: replace-with-vnpay-tmn-code
-      VNP_HASH_SECRET: replace-with-vnpay-hash-secret
+      # Phải trùng clientId trong frontend/src/main.jsx
+      GOOGLE_CLIENT_ID: 522816009965-i2sd2f4cokadnsmeokai3vdngbgi4ftg.apps.googleusercontent.com
+      # Các khóa bên dưới lấy từ file .env cạnh file này (mẫu: .env.example)
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      VNP_TMN_CODE: ${VNP_TMN_CODE:-replace-with-vnpay-tmn-code}
+      VNP_HASH_SECRET: ${VNP_HASH_SECRET:-replace-with-vnpay-hash-secret}
+      VNP_URL: ${VNP_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
       VNP_RETURN_URL: http://localhost:8080/api/payment/vnpay-callback
       DISABLE_ORDER_CLEANUP: "false"
     ports:
       - "8080:8080"
-    volumes:
-      - backend_uploads:/app/uploads
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
 
   frontend:
+    image: huynhf1/sport-frontend:latest
     build:
       context: ./frontend
       args:
@@ -50,4 +70,3 @@ services:
 
 volumes:
   postgres_data:
-  backend_uploads:

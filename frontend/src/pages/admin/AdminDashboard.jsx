@@ -8,10 +8,8 @@ import {
 } from 'lucide-react';
 import adminService from '../../services/admin.service';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
-import { io } from 'socket.io-client';
+import { connectSocket } from '../../utils/socket';
 import { motion, AnimatePresence } from 'framer-motion';
-
-// Removed date-fns to avoid dependency issues
 
 const MotionDiv = motion.div;
 const MotionTr = motion.tr;
@@ -122,6 +120,7 @@ const AdminDashboard = () => {
     SHIPPING: { label: 'Đang giao', color: '#0ea5e9', icon: TrendingUp },
     DELIVERED: { label: 'Thành công', color: '#22c55e', icon: CheckCircle },
     CANCELLED: { label: 'Đã hủy', color: '#ef4444', icon: ArrowDownRight },
+    RETURNED: { label: 'Đã trả hàng', color: '#f97316', icon: ArrowDownRight },
   };
 
   const normalizedOrderStatusStats = Object.keys(ORDER_STATUS_META).map((status) => {
@@ -391,7 +390,7 @@ const AdminDashboard = () => {
       .then(data => setNotifications(Array.isArray(data) ? data.map(n => n.content) : []))
       .catch(() => {});
 
-    const socket = io(import.meta.env.VITE_WS_URL || 'http://localhost:8080');
+    const socket = connectSocket();
     socketRef.current = socket;
 
     socket.on('connect', () => setWsStatus('connected'));
@@ -421,22 +420,22 @@ const AdminDashboard = () => {
     <MotionDiv initial="hidden" animate="visible" variants={containerVariants} className="space-y-6 pb-12">
       
       {/* ----------------- HEADER & FILTERS ----------------- */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-zinc-100">
         <div>
-          <h1 className="text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2">
-            Tổng Quan Hệ Thống 
+          <h1 className="font-display text-3xl sm:text-4xl leading-none text-zinc-950 flex items-center gap-2">
+            Tổng quan 
             <span className="flex h-3 w-3 relative ml-2">
               <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${wsStatus === 'connected' ? 'bg-emerald-400' : 'bg-red-400'}`}></span>
               <span className={`relative inline-flex rounded-full h-3 w-3 ${wsStatus === 'connected' ? 'bg-emerald-500' : 'bg-red-500'}`}></span>
             </span>
           </h1>
-          <p className="text-sm text-slate-500 mt-1">Dữ liệu được tự động cập nhật theo thời gian thực.</p>
+          <p className="text-sm text-zinc-500 mt-1">Dữ liệu được tự động cập nhật theo thời gian thực.</p>
         </div>
 
         <div className="flex items-center gap-3">
           <button 
             onClick={exportPDF}
-            className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-600/20"
+            className="flex items-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-xl text-sm font-bold hover:bg-brand-700 transition-all shadow-lg"
             disabled={loading}
           >
             <FileText className="w-4 h-4" />
@@ -444,17 +443,17 @@ const AdminDashboard = () => {
           </button>
           <button 
             onClick={() => fetchStats(true)} 
-            className={`p-2.5 text-slate-500 bg-slate-50 hover:bg-slate-100 rounded-xl transition-all ${isRefreshing ? 'animate-spin text-indigo-600' : ''}`}
+            className={`p-2.5 text-zinc-500 bg-zinc-50 hover:bg-zinc-100 rounded-xl transition-all ${isRefreshing ? 'animate-spin text-brand-600' : ''}`}
             title="Làm mới dữ liệu"
           >
             <RefreshCw className="w-5 h-5" />
           </button>
           <div className="relative">
-            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
             <select 
               value={dateRange} 
               onChange={(e) => setDateRange(e.target.value)} 
-              className="pl-10 pr-8 py-2.5 bg-slate-50 border-none rounded-xl text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer appearance-none shadow-inner"
+              className="pl-10 pr-8 py-2.5 bg-zinc-50 border-none rounded-xl text-sm font-bold text-zinc-700 outline-none focus:ring-2 focus:ring-brand-500/20 cursor-pointer appearance-none shadow-inner"
             >
               <option value="today">Hôm nay</option>
               <option value="7d">7 ngày qua</option>
@@ -468,29 +467,29 @@ const AdminDashboard = () => {
       {/* ----------------- KPI CARDS ----------------- */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* KPI 1 */}
-        <MotionDiv variants={itemVariants} className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 relative overflow-hidden group">
+        <MotionDiv variants={itemVariants} className="bg-white p-5 rounded-2xl shadow-sm border border-zinc-100 relative overflow-hidden group">
           <div className="absolute -right-6 -top-6 text-emerald-500/5 group-hover:text-emerald-500/10 transition-colors">
             <DollarIcon className="w-32 h-32 rotate-12" />
           </div>
-          <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">Doanh thu ({dateRange === 'today' ? 'Hôm nay' : 'Kỳ này'})</p>
-          <h3 className="text-3xl font-black text-slate-800 font-display">
-            {loading ? <span className="inline-block w-32 h-9 bg-slate-100 animate-pulse rounded-lg"></span> : <Counter to={stats.totalRevenue || 0} isCurrency={true} />}
+          <p className="text-sm font-bold text-zinc-500 mb-2">Doanh thu ({dateRange === 'today' ? 'Hôm nay' : 'Kỳ này'})</p>
+          <h3 className="text-3xl font-bold text-zinc-800 font-display">
+            {loading ? <span className="inline-block w-32 h-9 bg-zinc-100 animate-pulse rounded-lg"></span> : <Counter to={stats.totalRevenue || 0} isCurrency={true} />}
           </h3>
           <div className="mt-4 flex items-center text-xs font-bold">
             <span className="text-emerald-500 bg-emerald-50 px-2 py-1 rounded-md flex items-center gap-1">
-              <TrendingUp className="w-3 h-3" /> Realtime
+              <TrendingUp className="w-3 h-3" /> Cập nhật trực tiếp
             </span>
           </div>
         </MotionDiv>
 
         {/* KPI 2 */}
-        <MotionDiv variants={itemVariants} className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 relative overflow-hidden group">
-          <div className="absolute -right-6 -top-6 text-blue-500/5 group-hover:text-blue-500/10 transition-colors">
+        <MotionDiv variants={itemVariants} className="bg-white p-5 rounded-2xl shadow-sm border border-zinc-100 relative overflow-hidden group">
+          <div className="absolute -right-6 -top-6 text-brand-500/5 group-hover:text-brand-500/10 transition-colors">
             <FileText className="w-32 h-32 rotate-12" />
           </div>
-          <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">Đơn hàng ({dateRange === 'today' ? 'Hôm nay' : 'Kỳ này'})</p>
-          <h3 className="text-3xl font-black text-slate-800 font-display">
-            {loading ? <span className="inline-block w-16 h-9 bg-slate-100 animate-pulse rounded-lg"></span> : <Counter to={stats.totalOrders || 0} />}
+          <p className="text-sm font-bold text-zinc-500 mb-2">Đơn hàng ({dateRange === 'today' ? 'Hôm nay' : 'Kỳ này'})</p>
+          <h3 className="text-3xl font-bold text-zinc-800 font-display">
+            {loading ? <span className="inline-block w-16 h-9 bg-zinc-100 animate-pulse rounded-lg"></span> : <Counter to={stats.totalOrders || 0} />}
           </h3>
           <div className="mt-4 flex items-center text-xs font-bold gap-3">
              <span className="text-amber-500 bg-amber-50 px-2 py-1 rounded-md flex items-center gap-1">
@@ -500,13 +499,13 @@ const AdminDashboard = () => {
         </MotionDiv>
 
         {/* KPI 3 */}
-        <MotionDiv variants={itemVariants} className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 relative overflow-hidden group">
+        <MotionDiv variants={itemVariants} className="bg-white p-5 rounded-2xl shadow-sm border border-zinc-100 relative overflow-hidden group">
           <div className="absolute -right-6 -top-6 text-purple-500/5 group-hover:text-purple-500/10 transition-colors">
             <Users className="w-32 h-32 rotate-12" />
           </div>
-          <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">Tổng Khách hàng</p>
-          <h3 className="text-3xl font-black text-slate-800 font-display">
-            {loading ? <span className="inline-block w-16 h-9 bg-slate-100 animate-pulse rounded-lg"></span> : <Counter to={stats.totalUsers || 0} />}
+          <p className="text-sm font-bold text-zinc-500 mb-2">Tổng Khách hàng</p>
+          <h3 className="text-3xl font-bold text-zinc-800 font-display">
+            {loading ? <span className="inline-block w-16 h-9 bg-zinc-100 animate-pulse rounded-lg"></span> : <Counter to={stats.totalUsers || 0} />}
           </h3>
           <div className="mt-4 flex items-center text-xs font-bold">
             <span className="text-purple-500 bg-purple-50 px-2 py-1 rounded-md flex items-center gap-1">
@@ -516,13 +515,13 @@ const AdminDashboard = () => {
         </MotionDiv>
 
         {/* KPI 4 */}
-        <MotionDiv variants={itemVariants} className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 relative overflow-hidden group">
+        <MotionDiv variants={itemVariants} className="bg-white p-5 rounded-2xl shadow-sm border border-zinc-100 relative overflow-hidden group">
           <div className="absolute -right-6 -top-6 text-orange-500/5 group-hover:text-orange-500/10 transition-colors">
             <ShoppingBag className="w-32 h-32 rotate-12" />
           </div>
-          <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">Sản phẩm Hệ thống</p>
-          <h3 className="text-3xl font-black text-slate-800 font-display">
-            {loading ? <span className="inline-block w-16 h-9 bg-slate-100 animate-pulse rounded-lg"></span> : <Counter to={stats.totalProducts || 0} />}
+          <p className="text-sm font-bold text-zinc-500 mb-2">Sản phẩm Hệ thống</p>
+          <h3 className="text-3xl font-bold text-zinc-800 font-display">
+            {loading ? <span className="inline-block w-16 h-9 bg-zinc-100 animate-pulse rounded-lg"></span> : <Counter to={stats.totalProducts || 0} />}
           </h3>
           <div className="mt-4 flex items-center text-xs font-bold">
             {stats.lowStockProducts?.length > 0 ? (
@@ -530,7 +529,7 @@ const AdminDashboard = () => {
                 <AlertTriangle className="w-3 h-3" /> {stats.lowStockProducts.length} SP sắp hết
               </span>
             ) : (
-              <span className="text-slate-500 bg-slate-50 px-2 py-1 rounded-md flex items-center gap-1">Kho ổn định</span>
+              <span className="text-zinc-500 bg-zinc-50 px-2 py-1 rounded-md flex items-center gap-1">Kho ổn định</span>
             )}
           </div>
         </MotionDiv>
@@ -539,29 +538,29 @@ const AdminDashboard = () => {
       {/* ----------------- CHARTS ROW 1 ----------------- */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* REVENUE AREA CHART */}
-        <MotionDiv variants={itemVariants} className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+        <MotionDiv variants={itemVariants} className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-zinc-100">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-black text-slate-800 flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-indigo-500" /> Doanh Thu Trong Năm
+            <h2 className="text-lg font-bold text-zinc-800 flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-brand-500" /> Doanh Thu Trong Năm
             </h2>
           </div>
           <div className="h-72 w-full">
             {loading ? (
-               <div className="w-full h-full bg-slate-50 animate-pulse rounded-xl"></div>
+               <div className="w-full h-full bg-zinc-50 animate-pulse rounded-xl"></div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={stats.revenueByMonth || []}>
                   <defs>
                     <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.2}/>
-                      <stop offset="95%" stopColor="#4f46e5" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#d8361a" stopOpacity={0.2}/>
+                      <stop offset="95%" stopColor="#d8361a" stopOpacity={0}/>
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 12, fontWeight: 600}} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 12, fontWeight: 600}} tickFormatter={(value) => new Intl.NumberFormat('vi-VN', {notation: "compact"}).format(value)} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e4e4e7" />
+                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fill: '#52525b', fontSize: 12, fontWeight: 600}} dy={10} />
+                  <YAxis axisLine={false} tickLine={false} tick={{fill: '#52525b', fontSize: 12, fontWeight: 600}} tickFormatter={(value) => new Intl.NumberFormat('vi-VN', {notation: "compact"}).format(value)} />
                   <Tooltip contentStyle={{ backgroundColor: '#fff', borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} formatter={(value) => [new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value), 'Doanh thu']} />
-                  <Area type="monotone" dataKey="revenue" stroke="#4f46e5" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" animationDuration={1000} />
+                  <Area type="monotone" dataKey="revenue" stroke="#d8361a" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" animationDuration={1000} />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -569,13 +568,13 @@ const AdminDashboard = () => {
         </MotionDiv>
 
         {/* DONUT CHART ORDER STATUS */}
-        <MotionDiv variants={itemVariants} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
-          <h2 className="text-lg font-black text-slate-800 mb-4 flex items-center gap-2">
+        <MotionDiv variants={itemVariants} className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-100 flex flex-col">
+          <h2 className="text-lg font-bold text-zinc-800 mb-4 flex items-center gap-2">
              <PieChart className="w-5 h-5 text-purple-500" /> Tỉ Lệ Đơn Hàng
           </h2>
           <div className="h-48 w-full relative mb-4">
             {loading ? (
-               <div className="w-full h-full bg-slate-50 animate-pulse rounded-full border-8 border-white"></div>
+               <div className="w-full h-full bg-zinc-50 animate-pulse rounded-full border-8 border-white"></div>
             ) : (
               <>
                 <ResponsiveContainer width="100%" height="100%">
@@ -589,20 +588,20 @@ const AdminDashboard = () => {
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-2xl font-black text-slate-800 font-display"><Counter to={stats.totalOrders || 0} /></span>
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Tổng Đơn</span>
+                  <span className="text-2xl font-bold text-zinc-800 font-display"><Counter to={stats.totalOrders || 0} /></span>
+                  <span className="text-xs text-zinc-400 font-bold">Tổng Đơn</span>
                 </div>
               </>
             )}
           </div>
           <div className="space-y-2 overflow-y-auto custom-scrollbar flex-1 pr-2">
             {!loading && normalizedOrderStatusStats.map((item) => (
-              <div key={item.name} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-slate-50 transition-colors">
+              <div key={item.name} className="flex items-center justify-between text-sm p-2 rounded-lg hover:bg-zinc-50 transition-colors">
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full" style={{ backgroundColor: ORDER_STATUS_META[item.name]?.color }}></div>
-                  <span className="text-slate-600 font-semibold">{ORDER_STATUS_META[item.name]?.label}</span>
+                  <span className="text-zinc-600 font-semibold">{ORDER_STATUS_META[item.name]?.label}</span>
                 </div>
-                <span className="font-bold text-slate-800">{item.value}</span>
+                <span className="font-bold text-zinc-800">{item.value}</span>
               </div>
             ))}
           </div>
@@ -612,21 +611,21 @@ const AdminDashboard = () => {
       {/* ----------------- CHARTS ROW 2 ----------------- */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* TOP PRODUCTS BAR CHART */}
-        <MotionDiv variants={itemVariants} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-           <h2 className="text-lg font-black text-slate-800 mb-6 flex items-center gap-2">
+        <MotionDiv variants={itemVariants} className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-100">
+           <h2 className="text-lg font-bold text-zinc-800 mb-6 flex items-center gap-2">
               <ShoppingBag className="w-5 h-5 text-orange-500" /> Sản Phẩm Bán Chạy (Theo Kỳ)
             </h2>
             <div className="h-80 w-full">
               {loading ? (
-                <div className="w-full h-full bg-slate-50 animate-pulse rounded-xl"></div>
+                <div className="w-full h-full bg-zinc-50 animate-pulse rounded-xl"></div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={stats.topProducts || []} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#f1f5f9"/>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#e4e4e7"/>
                     <XAxis type="number" hide />
-                    <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} width={150} tick={{fill: '#475569', fontSize: 12, fontWeight: 600}} tickFormatter={(value) => value && value.length > 25 ? value.substring(0, 25) + '...' : value} />
+                    <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} width={150} tick={{fill: '#52525b', fontSize: 12, fontWeight: 600}} tickFormatter={(value) => value && value.length > 25 ? value.substring(0, 25) + '...' : value} />
                     <Tooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                    <Bar dataKey="totalSold" fill="#f97316" radius={[0, 4, 4, 0]} barSize={20} animationDuration={1000} name="Đã bán" />
+                    <Bar dataKey="totalSold" fill="#27272a" radius={[0, 4, 4, 0]} barSize={20} animationDuration={1000} name="Đã bán" />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -634,9 +633,9 @@ const AdminDashboard = () => {
         </MotionDiv>
 
         {/* LOW STOCK ALERT */}
-        <MotionDiv variants={itemVariants} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+        <MotionDiv variants={itemVariants} className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-100 flex flex-col">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="text-lg font-black text-slate-800 flex items-center gap-2">
+            <h2 className="text-lg font-bold text-zinc-800 flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-rose-500" /> Cảnh Báo Tồn Kho
             </h2>
             <span className="text-xs font-bold bg-rose-50 text-rose-600 px-2 py-1 rounded-lg">
@@ -645,25 +644,25 @@ const AdminDashboard = () => {
           </div>
           <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar space-y-3">
              {loading ? (
-               [...Array(4)].map((_, i) => <div key={i} className="h-16 bg-slate-50 rounded-xl animate-pulse"></div>)
+               [...Array(4)].map((_, i) => <div key={i} className="h-16 bg-zinc-50 rounded-xl animate-pulse"></div>)
              ) : stats.lowStockProducts?.length === 0 ? (
-               <div className="h-full flex flex-col justify-center items-center text-slate-400 py-10">
+               <div className="h-full flex flex-col justify-center items-center text-zinc-400 py-10">
                  <CheckCircle className="w-10 h-10 mb-2 opacity-20 text-emerald-500" />
                  <p className="font-medium">Kho hàng đang ổn định</p>
                </div>
              ) : (
                stats.lowStockProducts?.map(p => (
-                 <div key={p.id} className="flex items-center gap-4 p-3 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors">
-                   <img src={p.imageUrl || 'https://via.placeholder.com/40'} alt="" className="w-10 h-10 rounded-lg object-cover bg-slate-200" />
+                 <div key={p.id} className="flex items-center gap-4 p-3 rounded-xl border border-zinc-100 hover:bg-zinc-50 transition-colors">
+                   <img src={p.imageUrl || 'https://via.placeholder.com/40'} alt="" className="w-10 h-10 rounded-lg object-cover bg-zinc-200" />
                    <div className="flex-1 min-w-0">
-                     <p className="text-sm font-bold text-slate-800 truncate">{p.name}</p>
-                     <div className="w-full h-1.5 bg-slate-200 rounded-full mt-2 overflow-hidden">
+                     <p className="text-sm font-bold text-zinc-800 truncate">{p.name}</p>
+                     <div className="w-full h-1.5 bg-zinc-200 rounded-full mt-2 overflow-hidden">
                        <div className={`h-full rounded-full ${p.stock <= 5 ? 'bg-rose-500' : 'bg-amber-500'}`} style={{ width: `${Math.min(100, (p.stock / 20) * 100)}%` }}></div>
                      </div>
                    </div>
                    <div className="text-right shrink-0">
-                     <span className={`text-sm font-black ${p.stock <= 5 ? 'text-rose-600' : 'text-amber-600'}`}>{p.stock}</span>
-                     <p className="text-[10px] text-slate-400 font-bold uppercase">Còn lại</p>
+                     <span className={`text-sm font-bold ${p.stock <= 5 ? 'text-rose-600' : 'text-amber-600'}`}>{p.stock}</span>
+                     <p className="text-xs text-zinc-400 font-bold">Còn lại</p>
                    </div>
                  </div>
                ))
@@ -675,27 +674,27 @@ const AdminDashboard = () => {
       {/* ----------------- DATA TABLE & NOTIFS ----------------- */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* RECENT ORDERS TABLE */}
-        <MotionDiv variants={itemVariants} className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden flex flex-col">
-          <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-            <h2 className="text-lg font-black text-slate-800 flex items-center gap-2">
-              <Package className="w-5 h-5 text-indigo-500" /> Đơn Hàng Gần Đây
+        <MotionDiv variants={itemVariants} className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-zinc-100 overflow-hidden flex flex-col">
+          <div className="p-6 border-b border-zinc-100 flex justify-between items-center">
+            <h2 className="text-lg font-bold text-zinc-800 flex items-center gap-2">
+              <Package className="w-5 h-5 text-brand-500" /> Đơn Hàng Gần Đây
             </h2>
-            <button className="text-sm font-bold text-indigo-600 hover:text-indigo-700">Xem tất cả</button>
+            <button className="text-sm font-bold text-brand-600 hover:text-brand-700">Xem tất cả</button>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
+                <tr className="bg-zinc-50 text-zinc-500 text-xs">
                   <th className="p-4 font-bold">Mã Đơn</th>
                   <th className="p-4 font-bold">Khách Hàng</th>
                   <th className="p-4 font-bold text-right">Tổng Tiền</th>
                   <th className="p-4 font-bold text-center">Trạng Thái</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-zinc-100">
                 {loading ? (
                   [...Array(5)].map((_, i) => (
-                    <tr key={i}><td colSpan="4" className="p-4"><div className="h-6 bg-slate-50 animate-pulse rounded"></div></td></tr>
+                    <tr key={i}><td colSpan="4" className="p-4"><div className="h-6 bg-zinc-50 animate-pulse rounded"></div></td></tr>
                   ))
                 ) : stats.recentOrders?.map(order => {
                   const isNew = prevOrdersRef.current.findIndex(o => o.id === order.id) === -1;
@@ -703,24 +702,24 @@ const AdminDashboard = () => {
                   return (
                     <MotionTr 
                       key={order.id} 
-                      initial={isNew ? { backgroundColor: '#eef2ff' } : { backgroundColor: '#ffffff' }}
+                      initial={isNew ? { backgroundColor: '#fef3f0' } : { backgroundColor: '#ffffff' }}
                       animate={{ backgroundColor: '#ffffff' }}
                       transition={{ duration: 2 }}
-                      className="hover:bg-slate-50 transition-colors"
+                      className="hover:bg-zinc-50 transition-colors"
                     >
                       <td className="p-4">
-                        <span className="font-bold text-slate-700">#{order.id}</span>
+                        <span className="font-bold text-zinc-700">#{order.id}</span>
                         {isNew && <span className="ml-2 inline-flex w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>}
                       </td>
                       <td className="p-4">
-                        <p className="text-sm font-bold text-slate-800 truncate max-w-[150px]">{order.email}</p>
-                        <p className="text-xs text-slate-500">{order.itemCount} sản phẩm • {new Date(order.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} {new Date(order.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}</p>
+                        <p className="text-sm font-bold text-zinc-800 truncate max-w-[150px]">{order.email}</p>
+                        <p className="text-xs text-zinc-500">{order.itemCount} sản phẩm • {new Date(order.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} {new Date(order.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}</p>
                       </td>
                       <td className="p-4 text-right">
-                        <span className="font-black text-slate-800">
+                        <span className="font-bold text-zinc-800">
                           {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(order.total)}
                         </span>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase">{order.paymentMethod}</p>
+                        <p className="text-xs font-bold text-zinc-400 uppercase">{order.paymentMethod}</p>
                       </td>
                       <td className="p-4 text-center">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold" style={{ backgroundColor: `${st.color}15`, color: st.color }}>
@@ -736,16 +735,16 @@ const AdminDashboard = () => {
         </MotionDiv>
 
         {/* LIVE NOTIFICATIONS */}
-        <MotionDiv variants={itemVariants} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col h-full max-h-[500px]">
+        <MotionDiv variants={itemVariants} className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-100 flex flex-col h-full max-h-[500px]">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="text-lg font-black text-slate-800 flex items-center gap-2">
+            <h2 className="text-lg font-bold text-zinc-800 flex items-center gap-2">
               <Bell className="w-5 h-5 text-amber-500" /> Hoạt Động (Live)
             </h2>
           </div>
           <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar space-y-4">
             <AnimatePresence>
               {notifications.length === 0 && !loading ? (
-                <div className="h-full flex flex-col justify-center items-center text-slate-400 py-10">
+                <div className="h-full flex flex-col justify-center items-center text-zinc-400 py-10">
                   <Bell className="w-10 h-10 mb-2 opacity-20" />
                   <p className="font-medium text-sm">Chưa có thông báo mới</p>
                 </div>
@@ -757,13 +756,13 @@ const AdminDashboard = () => {
                     animate={{ opacity: 1, x: 0, height: 'auto' }}
                     className="flex gap-3 relative group"
                   >
-                    <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center shrink-0 z-10 border-2 border-white">
-                      <div className="w-2 h-2 rounded-full bg-indigo-500"></div>
+                    <div className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center shrink-0 z-10 border-2 border-white">
+                      <div className="w-2 h-2 rounded-full bg-brand-500"></div>
                     </div>
-                    <div className="flex-1 pb-4 border-l-2 border-slate-100 -ml-[1.15rem] pl-6">
-                      <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 group-hover:bg-white group-hover:shadow-sm transition-all">
-                        <p className="text-sm font-semibold text-slate-700 leading-snug">{notif}</p>
-                        <span className="text-[10px] text-slate-400 font-bold uppercase mt-1 block">Vừa xong</span>
+                    <div className="flex-1 pb-4 border-l-2 border-zinc-100 -ml-[1.15rem] pl-6">
+                      <div className="bg-zinc-50 p-3 rounded-xl border border-zinc-100 group-hover:bg-white group-hover:shadow-sm transition-all">
+                        <p className="text-sm font-semibold text-zinc-700 leading-snug">{notif}</p>
+                        <span className="text-xs text-zinc-400 font-bold mt-1 block">Vừa xong</span>
                       </div>
                     </div>
                   </MotionDiv>

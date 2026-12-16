@@ -1,11 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { Tag, CreditCard, Truck, CheckCircle } from 'lucide-react';
+import { Banknote, Tag, CreditCard, Truck } from 'lucide-react';
 import orderService from '../services/order.service';
 import cartService from '../services/cart.service';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { describeCoupon, errorMessage, money } from '../utils/order';
 
 const Checkout = () => {
   const [address, setAddress] = useState('');
@@ -13,7 +14,12 @@ const Checkout = () => {
   const [note, setNote] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('VNPAY');
   const [couponCode, setCouponCode] = useState('');
-  const [couponDiscount, setCouponDiscount] = useState(null);
+  const [codes, setCodes] = useState({ discount: '', shipping: '' });
+  const [vouchers, setVouchers] = useState([]);
+  const [quote, setQuote] = useState(null); // kết quả tính tiền từ server
+  const [quoteError, setQuoteError] = useState(null);
+  const [refresh, setRefresh] = useState(0);
+  const attempt = useRef({});
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [loading, setLoading] = useState(false);
   const [cartItems, setCartItems] = useState([]);
@@ -32,9 +38,6 @@ const Checkout = () => {
   const [selectedDistrict, setSelectedDistrict] = useState('');
   const [selectedWard, setSelectedWard] = useState('');
   const [street, setStreet] = useState('');
-
-  const [shippingFee, setShippingFee] = useState(0);
-  const [, setFeeLoading] = useState(false);
 
   const selectedItemIds = location.state?.selectedItems || [];
   const directItems = location.state?.directItems || [];
@@ -89,48 +92,6 @@ const Checkout = () => {
     loadProvinces();
   }, []);
 
-  // Real-time Shipping Fee Calculation via Backend API
-  useEffect(() => {
-    if (selectedProvince && selectedDistrict && selectedWard) {
-      const fetchFee = async () => {
-        setFeeLoading(true);
-        try {
-          // Thêm token thủ công vì api config có thể cần token
-          const tokenStr = localStorage.getItem('token');
-          const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/orders/calculate-fee`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${tokenStr}`
-            },
-            body: JSON.stringify({
-              province: selectedProvince,
-              district: selectedDistrict,
-              ward: selectedWard,
-              street: street
-            })
-          });
-          const data = await res.json();
-          if (data.shippingFee !== undefined) {
-             setShippingFee(data.shippingFee);
-          }
-        } catch (error) {
-          console.error("Lỗi tính phí ship:", error);
-          // Fallback ở frontend nếu gọi API xịt
-          setShippingFee(40000);
-        } finally {
-          setFeeLoading(false);
-        }
-      };
-
-      const timeoutId = setTimeout(() => {
-        fetchFee();
-      }, 600); // debounce 600ms
-
-      return () => clearTimeout(timeoutId);
-    }
-  }, [selectedProvince, selectedDistrict, selectedWard, street]);
-
   useEffect(() => {
     const fullAdr = [street, selectedWard, selectedDistrict, selectedProvince].filter(Boolean).join(', ');
     setAddress(fullAdr);
@@ -169,22 +130,65 @@ const Checkout = () => {
     loadCart();
   }, [token, navigate, location.state]);
 
-  // Handle calculation for both direct buying and cart
-  const itemsToCalculate = directItemsToBuy.length > 0 ? directItemsToBuy : cartItems;
-  const subtotal = itemsToCalculate.reduce((s, item) => s + (item.price || item.product?.price || 0) * item.quantity, 0);
-  const discount = couponDiscount ? Math.round(subtotal * couponDiscount / 100) : 0;
-  const totalAmount = subtotal + shippingFee - discount;
+  const hasItems = directItemsToBuy.length > 0 || cartItems.length > 0;
+  const addressReady = Boolean(selectedProvince && selectedDistrict && selectedWard);
+
+  // Phần nội dung chung của xem trước và đặt hàng, để hai bên luôn tính giống nhau
+  const orderBody = useMemo(() => ({
+    ...(directItemsToBuy.length > 0
+      ? { items: directItemsToBuy.map(({ productId, quantity, color, size }) => ({ productId, quantity, color, size })) }
+      : { cartItemIds: cartItems.map(item => item.id) }),
+    ...(addressReady ? { province: selectedProvince, district: selectedDistrict, ward: selectedWard } : {}),
+    couponCode: codes.discount || undefined,
+    shippingCouponCode: codes.shipping || undefined,
+  }), [directItemsToBuy, cartItems, addressReady, selectedProvince, selectedDistrict, selectedWard, codes]);
+
+  useEffect(() => {
+    if (!hasItems) return;
+    let ignore = false;
+    const timer = setTimeout(async () => {
+      try {
+        const data = await orderService.quote(orderBody);
+        if (ignore) return;
+        setQuote(data);
+        setQuoteError(null);
+        const invalid = data.coupons.filter(c => !c.valid);
+        if (invalid.length > 0) {
+          invalid.forEach(c => toast.error(c.message));
+          const bad = invalid.map(c => c.code);
+          setCodes(prev => ({
+            discount: bad.includes(prev.discount) ? '' : prev.discount,
+            shipping: bad.includes(prev.shipping) ? '' : prev.shipping,
+          }));
+        }
+      } catch (err) {
+        if (ignore) return;
+        setQuote(null);
+        setQuoteError(errorMessage(err, 'Không tính được giá đơn hàng, vui lòng thử lại'));
+      }
+    }, 300);
+    return () => { ignore = true; clearTimeout(timer); };
+  }, [orderBody, hasItems, refresh]);
+
+  const subtotal = quote?.subtotal;
+  const quotedFee = quote?.shippingFee;
+  useEffect(() => {
+    if (subtotal === undefined) return;
+    orderService.getAvailableCoupons(subtotal, quotedFee ?? undefined).then(setVouchers).catch(() => setVouchers([]));
+  }, [subtotal, quotedFee]);
+
+  const selectCode = (code, type) =>
+    setCodes(prev => (type === 'FREE_SHIPPING' ? { ...prev, shipping: code } : { ...prev, discount: code }));
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) { toast.warning('Vui lòng nhập mã giảm giá!'); return; }
     setApplyingCoupon(true);
     try {
-      const data = await orderService.applyCoupon(couponCode.trim());
-      setCouponDiscount(data.discountPercent);
-      toast.success(`Áp dụng mã thành công! Giảm ${data.discountPercent}%`);
+      const coupon = await orderService.applyCoupon(couponCode.trim());
+      selectCode(coupon.code, coupon.type);
+      setCouponCode('');
     } catch (err) {
-      setCouponDiscount(null);
-      toast.error(err.response?.data?.message || 'Mã giảm giá không hợp lệ hoặc đã hết hạn!');
+      toast.error(errorMessage(err, 'Mã giảm giá không hợp lệ hoặc đã hết hạn!'));
     } finally {
       setApplyingCoupon(false);
     }
@@ -193,75 +197,75 @@ const Checkout = () => {
   const handleCheckout = async (e) => {
     if (e) e.preventDefault();
 
-    if (!phone || !street || !selectedWard || !selectedDistrict || !selectedProvince) {
+    if (!phone || !street || !addressReady) {
       toast.error('Vui lòng điền đầy đủ số điện thoại và địa chỉ giao hàng!');
       return;
     }
+    if (!quote || quote.shippingFee === null) {
+      toast.warning(quoteError || 'Đang tính giá đơn hàng, vui lòng đợi một chút');
+      return;
+    }
 
+    const payload = { ...orderBody, address, phone, note, paymentMethod, expectedTotal: quote.total };
+    // Cùng nội dung thì dùng lại khóa cũ: bấm hai lần hoặc gửi lại khi rớt mạng không tạo hai đơn
+    const content = JSON.stringify(payload);
+    if (attempt.current.content !== content) {
+      attempt.current = { content, key: `${Date.now()}-${Math.random().toString(36).slice(2)}` };
+    }
+
+    let order;
     try {
       setLoading(true);
-      const payload = {
-        address,
-        phone,
-        note,
-        paymentMethod,
-        couponCode: couponDiscount !== null ? couponCode : undefined,
-        total: totalAmount,
-        shippingFee // Send shipping fee to backend
-      };
-
-      if (directItemsToBuy.length > 0) {
-          payload.directItems = directItemsToBuy;
-      } else {
-          payload.cartItemIds = selectedItemIds.map(id => Number(id));
-      }
-
       // Lưu lại thông tin địa chỉ để gợi ý cho lần sau
       localStorage.setItem('lastAddressInfo', JSON.stringify({
         phone, province: selectedProvince, district: selectedDistrict, ward: selectedWard, street
       }));
+      order = await orderService.createOrder({ ...payload, idempotencyKey: attempt.current.key });
+      fetchCartCount();
 
-      const order = await orderService.createOrder(payload);
-
-      await fetchCartCount();
-
-      if (paymentMethod === 'VNPAY') {
+      // Voucher giảm hết tiền thì đơn đã được tính là thanh toán xong, không cần qua VNPay
+      if (paymentMethod === 'VNPAY' && order.paymentStatus !== 'PAID') {
         // Step 2: Lấy URL VNPay
         const payData = await orderService.createVnpayPayment(order.id);
         window.location.href = payData.paymentUrl;
       } else {
-        // COD: thông báo thành công và chuyển hướng
-        toast.success('Đặt hàng thành công! Đơn hàng COD của bạn đang được xử lý.');
+        toast.success('Đặt hàng thành công! Đơn hàng của bạn đang được xử lý.');
         navigate('/orders');
       }
     } catch (err) {
       console.error(err);
-      toast.error(err.response?.data?.message || 'Có lỗi xảy ra khi tạo đơn hàng!');
+      if (order) {
+        toast.error('Đã tạo đơn nhưng chưa mở được trang thanh toán. Bấm "Thanh toán ngay" trong vòng 15 phút.');
+        navigate('/orders');
+        return;
+      }
+      toast.error(errorMessage(err, 'Có lỗi xảy ra khi tạo đơn hàng!'));
+      setRefresh(n => n + 1); // giá, tồn kho hoặc voucher có thể vừa thay đổi
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-5xl mx-auto mt-6 mb-12">
-      <h1 className="text-3xl font-bold text-gray-800 mb-8">Thanh Toán</h1>
+    <div>
+      <h1 className="page-title mb-8">Thanh toán</h1>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-6 lg:gap-10 items-start">
         {/* Form giao hàng - cột trái */}
-        <form onSubmit={handleCheckout} className="lg:col-span-3 space-y-6">
+        <form onSubmit={handleCheckout} id="checkout-form" className="min-w-0 space-y-5">
           {/* Thông tin giao hàng */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-              <Truck className="w-5 h-5 text-blue-500" /> Thông Tin Giao Hàng
+          <div className="card">
+            <h2 className="text-lg mb-4 flex items-center gap-2.5">
+              <Truck className="w-5 h-5 text-zinc-500" /> Thông tin giao hàng
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Số điện thoại *</label>
+                <label className="label">Số điện thoại *</label>
                 <input
                   type="tel"
                   value={phone}
                   onChange={e => setPhone(e.target.value)}
-                  className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none"
+                  className="input"
                   placeholder="VD: 0987654321"
                   required
                 />
@@ -269,7 +273,7 @@ const Checkout = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Tỉnh/Thành phố *</label>
+                    <label className="label">Tỉnh/Thành phố *</label>
                     <select
                       value={selectedProvince}
                       onChange={e => {
@@ -280,13 +284,12 @@ const Checkout = () => {
                           setDistricts(prov.districts);
                         } else {
                           setDistricts([]);
-                          setShippingFee(0);
                         }
                         setWards([]);
                         setSelectedDistrict('');
                         setSelectedWard('');
                       }}
-                      className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none bg-white"
+                      className="input"
                       required
                     >
                       <option value="">-- Chọn --</option>
@@ -294,7 +297,7 @@ const Checkout = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Quận/Huyện *</label>
+                    <label className="label">Quận/Huyện *</label>
                     <select
                       value={selectedDistrict}
                       onChange={e => {
@@ -305,7 +308,7 @@ const Checkout = () => {
                         else setWards([]);
                         setSelectedWard('');
                       }}
-                      className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none bg-white"
+                      className="input"
                       required
                       disabled={!selectedProvince}
                     >
@@ -314,11 +317,11 @@ const Checkout = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Phường/Xã *</label>
+                    <label className="label">Phường/Xã *</label>
                     <select
                       value={selectedWard}
                       onChange={e => setSelectedWard(e.target.value)}
-                      className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none bg-white"
+                      className="input"
                       required
                       disabled={!selectedDistrict}
                     >
@@ -329,24 +332,24 @@ const Checkout = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Số nhà, tên đường *</label>
+                  <label className="label">Số nhà, tên đường *</label>
                   <input
                     type="text"
                     value={street}
                     onChange={e => setStreet(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none"
+                    className="input"
                     placeholder="VD: Số 1 ngõ 2, đường ABC..."
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Ghi chú cho shipper (Tùy chọn)</label>
+                  <label className="label">Ghi chú cho shipper (Tùy chọn)</label>
                   <input
                     type="text"
                     value={note}
                     onChange={e => setNote(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none"
+                    className="input"
                     placeholder="VD: Gọi trước khi giao, giao buổi chiều..."
                   />
                 </div>
@@ -354,19 +357,19 @@ const Checkout = () => {
           </div>
 
           {/* Phương thức thanh toán */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-blue-500" /> Phương Thức Thanh Toán
+          <div className="card">
+            <h2 className="text-lg mb-4 flex items-center gap-2.5">
+              <CreditCard className="w-5 h-5 text-zinc-500" /> Phương thức thanh toán
             </h2>
             <div className="space-y-3">
               {[
-                { value: 'VNPAY', label: 'Thanh toán VNPAY', desc: 'Cổng thanh toán trực tuyến an toàn', icon: '🏦' },
-                { value: 'COD', label: 'Thanh toán khi nhận hàng (COD)', desc: 'Trả tiền mặt khi nhận hàng', icon: '💵' },
+                { value: 'VNPAY', label: 'Thanh toán VNPAY', desc: 'Chuyển sang cổng VNPay để trả bằng thẻ hoặc QR', icon: CreditCard },
+                { value: 'COD', label: 'Thanh toán khi nhận hàng (COD)', desc: 'Trả tiền mặt khi nhận hàng', icon: Banknote },
               ].map(opt => (
                 <label
                   key={opt.value}
-                  className={`flex items-center gap-4 p-4 border-2 rounded-xl cursor-pointer transition ${
-                    paymentMethod === opt.value ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'
+                  className={`flex items-center gap-4 p-4 border rounded-xl cursor-pointer transition-colors ${
+                    paymentMethod === opt.value ? 'border-zinc-950 ring-1 ring-zinc-950' : 'border-zinc-300 hover:border-zinc-500'
                   }`}
                 >
                   <input
@@ -375,12 +378,12 @@ const Checkout = () => {
                     value={opt.value}
                     checked={paymentMethod === opt.value}
                     onChange={() => setPaymentMethod(opt.value)}
-                    className="w-4 h-4 accent-blue-600"
+                    className="w-4 h-4 accent-brand-600"
                   />
-                  <span className="text-2xl">{opt.icon}</span>
+                  <opt.icon className="w-6 h-6 text-zinc-600 flex-shrink-0" strokeWidth={1.75} />
                   <div>
-                    <p className="font-semibold text-gray-800">{opt.label}</p>
-                    <p className="text-sm text-gray-500">{opt.desc}</p>
+                    <p className="font-semibold text-zinc-800">{opt.label}</p>
+                    <p className="text-sm text-zinc-500">{opt.desc}</p>
                   </div>
                 </label>
               ))}
@@ -388,111 +391,127 @@ const Checkout = () => {
           </div>
 
           {/* Mã giảm giá */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-              <Tag className="w-5 h-5 text-green-500" /> Mã Giảm Giá
+          <div className="card">
+            <h2 className="text-lg mb-4 flex items-center gap-2.5">
+              <Tag className="w-5 h-5 text-zinc-500" /> Mã giảm giá
             </h2>
             <div className="flex gap-3">
               <input
                 type="text"
                 value={couponCode}
                 onChange={e => setCouponCode(e.target.value.toUpperCase())}
-                className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-400 outline-none"
-                placeholder="Nhập mã giảm giá (VD: SALE20)"
-                disabled={couponDiscount !== null}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleApplyCoupon(); } }}
+                className="input flex-1 min-w-0"
+                placeholder="Nhập mã giảm giá hoặc mã freeship"
               />
-              {couponDiscount !== null ? (
-                <button
-                  type="button"
-                  onClick={() => { setCouponDiscount(null); setCouponCode(''); }}
-                  className="px-4 py-2.5 border border-gray-200 text-gray-600 rounded-xl hover:bg-gray-50 transition"
-                >
-                  Hủy
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleApplyCoupon}
-                  disabled={applyingCoupon}
-                  className="px-5 py-2.5 bg-green-500 hover:bg-green-600 text-white font-semibold rounded-xl transition disabled:opacity-60"
-                >
-                  {applyingCoupon ? '...' : 'Áp dụng'}
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleApplyCoupon}
+                disabled={applyingCoupon}
+                className="btn-primary"
+              >
+                {applyingCoupon ? '...' : 'Áp dụng'}
+              </button>
             </div>
-            {couponDiscount !== null && (
-              <div className="mt-3 flex items-center gap-2 text-green-600 font-medium">
-                <CheckCircle className="w-4 h-4" />
-                Mã hợp lệ! Giảm {couponDiscount}% ({discount.toLocaleString('vi-VN')} ₫)
+            <p className="text-xs text-zinc-500 mt-2">Mỗi đơn dùng được một mã giảm giá và một mã miễn phí vận chuyển.</p>
+            {vouchers.length > 0 && (
+              <div className="mt-4 space-y-2 max-h-72 overflow-y-auto p-0.5">
+                {vouchers.map(v => {
+                  const slot = v.type === 'FREE_SHIPPING' ? 'shipping' : 'discount';
+                  const selected = codes[slot] === v.code;
+                  return (
+                    <div key={v.id} className={`flex items-center justify-between gap-3 p-3 border rounded-xl ${selected ? 'border-zinc-950 ring-1 ring-zinc-950' : 'border-zinc-200'} ${v.usable ? '' : 'opacity-60'}`}>
+                      <div className="text-sm">
+                        <p className="font-semibold text-zinc-800">
+                          {v.code}: {describeCoupon(v)}
+                        </p>
+                        <p className="text-xs text-zinc-500">
+                          {v.usable ? (v.discount > 0 ? `Tiết kiệm ${money(v.discount)}` : 'Chọn địa chỉ để tính giảm phí ship') : v.reason}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!v.usable && !selected}
+                        onClick={() => selectCode(selected ? '' : v.code, v.type)}
+                        className="text-sm font-semibold underline underline-offset-4 disabled:no-underline disabled:text-zinc-400 whitespace-nowrap"
+                      >
+                        {selected ? 'Bỏ chọn' : 'Chọn'}
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
 
           <button
             type="submit"
-            disabled={loading || (cartItems.length === 0 && directItemsToBuy.length === 0)}
-            className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-lg shadow-md transition disabled:opacity-60 disabled:cursor-not-allowed"
+            disabled={loading || !hasItems || !quote}
+            className="btn-accent w-full !py-3.5 !text-base"
           >
-            {loading ? 'Đang xử lý...' : paymentMethod === 'VNPAY' ? '💳 Xác Nhận & Thanh Toán VNPAY' : '📦 Xác Nhận Đặt Hàng COD'}
+            {loading ? 'Đang xử lý...' : paymentMethod === 'VNPAY' ? 'Đặt hàng và thanh toán VNPay' : 'Đặt hàng'}
           </button>
         </form>
 
         {/* Order Summary - cột phải */}
-        <div className="lg:col-span-2">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sticky top-24">
-            <h2 className="text-lg font-bold text-gray-800 mb-4 border-b pb-3">Tóm Tắt Đơn Hàng</h2>
+        <div className="min-w-0 lg:sticky lg:top-24">
+          <div className="bg-zinc-50 rounded-xl p-5 sm:p-6">
+            <h2 className="text-lg mb-5">Tóm tắt đơn hàng</h2>
 
-            {cartLoading ? (
-              <p className="text-gray-400 py-4 text-center">Đang tải...</p>
+            {quoteError && <p className="text-red-600 text-sm bg-red-50 rounded-lg p-3 mb-4">{quoteError}</p>}
+            {!quote ? (
+              !quoteError && <p className="text-zinc-400 py-4 text-center">{cartLoading || hasItems ? 'Đang tính giá...' : 'Không có sản phẩm'}</p>
             ) : (
-              <div className="space-y-3 mb-4">
-                {itemsToCalculate.map((item, idx) => (
-                  <div key={item.id || `direct-${idx}`} className="flex flex-col gap-3 pb-4 border-b border-gray-100 last:border-0 last:pb-0">
-                    <div className="flex gap-3">
-                      <img src={item.product?.imageUrl || 'https://via.placeholder.com/80'} alt="product" className="w-16 h-16 object-cover rounded-lg border border-gray-100" />
+              <>
+                <div className="space-y-3 mb-4">
+                  {quote.items.map((item, idx) => (
+                    <div key={idx} className="flex gap-3 pb-4 border-b border-zinc-200 last:border-0 last:pb-0">
+                      <img src={item.imageUrl} alt={item.name} className="w-16 h-16 object-cover rounded-lg bg-zinc-200" />
                       <div className="flex-1">
-                        <h4 className="font-semibold text-sm text-gray-800 line-clamp-2">{item.product?.name}</h4>
-                        <div className="text-xs text-gray-500 mt-1">
-                            {item.color && <span>Màu: {item.color}</span>}
-                            {item.size && <span className="ml-2 border-l border-gray-300 pl-2">Size: {item.size}</span>}
-                        </div>
-                        <div className="flex justify-between items-end mt-2">
-                          <span className="text-sm font-bold text-gray-800">
-                             {(item.price || item.product?.price || 0).toLocaleString('vi-VN')} ₫
+                        <h4 className="font-semibold text-sm text-zinc-800 line-clamp-2">{item.name}</h4>
+                        <p className="text-xs text-zinc-500 mt-1">{[item.color, item.size].filter(Boolean).join(', ')}</p>
+                        {item.isFlashSale && <span className="inline-block text-xs font-semibold bg-zinc-950 text-white px-1.5 py-0.5 rounded-md">Flash sale</span>}
+                        {item.note && <p className="text-xs text-orange-600">{item.note}</p>}
+                        <div className="flex justify-between items-end mt-1">
+                          <span className="text-sm font-bold text-zinc-800">
+                            {money(item.price)}
+                            {item.regularPrice > item.price && <span className="ml-1 text-xs font-normal text-zinc-400 line-through">{money(item.regularPrice)}</span>}
                           </span>
-                          <span className="text-xs font-semibold px-2 py-1 bg-gray-50 rounded-md text-gray-600">
-                            x{item.quantity}
-                          </span>
+                          <span className="text-xs font-semibold text-zinc-600">x{item.quantity}</span>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="border-t pt-4 space-y-3">
-              <div className="flex justify-between text-sm text-gray-600">
-                <span>Tạm tính</span>
-                <span className="font-semibold text-gray-800">{subtotal.toLocaleString('vi-VN')} ₫</span>
-              </div>
-              <div className="flex justify-between text-sm text-gray-600">
-                <span>Phí vận chuyển</span>
-                <span className={shippingFee === 0 ? "text-green-600 font-semibold" : "font-semibold text-gray-800"}>
-                    {shippingFee === 0 ? 'Miễn phí' : `${shippingFee.toLocaleString('vi-VN')} ₫`}
-                  </span>
-              </div>
-              {couponDiscount !== null && (
-                <div className="flex justify-between text-sm text-green-600">
-                  <span>Giảm giá ({couponDiscount}%)</span>
-                  <span>-{discount.toLocaleString('vi-VN')} ₫</span>
+                  ))}
                 </div>
-              )}
-              <div className="flex justify-between font-bold text-lg border-t pt-3">
-                <span>Tổng cộng</span>
-                <span className="text-blue-600">{totalAmount.toLocaleString('vi-VN')} ₫</span>
-              </div>
-            </div>
+
+                <div className="border-t border-zinc-200 pt-4 space-y-3 text-sm text-zinc-600">
+                  <div className="flex justify-between">
+                    <span>Tạm tính</span>
+                    <span className="font-semibold text-zinc-800">{money(quote.subtotal)}</span>
+                  </div>
+                  {quote.discount > 0 && (
+                    <div className="flex justify-between text-green-700">
+                      <span>Mã giảm giá ({codes.discount})</span>
+                      <span>-{money(quote.discount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span>Phí vận chuyển</span>
+                    <span className="font-semibold text-zinc-800">{quote.shippingFee === null ? 'Chọn địa chỉ' : money(quote.shippingFee)}</span>
+                  </div>
+                  {quote.shippingDiscount > 0 && (
+                    <div className="flex justify-between text-green-700">
+                      <span>Giảm phí ship ({codes.shipping})</span>
+                      <span>-{money(quote.shippingDiscount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-bold items-baseline text-base border-t border-zinc-200 pt-4 text-zinc-950">
+                    <span>Tổng cộng</span>
+                    <span className="text-xl">{money(quote.total)}</span>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

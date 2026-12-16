@@ -29,11 +29,22 @@ const adminService = {
     return response.data;
   },
 
+  deleteNotification: async (id) => (await api.delete(`/notifications/${id}`)).data,
+
   // Admin Orders
   getAllOrders: async () => {
     const response = await api.get('/admin/orders');
     return response.data;
   },
+
+  updateOrderStatus: async (id, status, reason) =>
+    (await api.put(`/admin/orders/${id}/status`, { status, reason })).data,
+
+  confirmRefund: async (id, note) => (await api.put(`/admin/orders/${id}/refund`, { note })).data,
+
+  // action: approve, reject, receive
+  handleReturn: async (returnId, action, data) =>
+    (await api.put(`/admin/returns/${returnId}/${action}`, data)).data,
 
   // Coupons
   getCoupons: async () => {

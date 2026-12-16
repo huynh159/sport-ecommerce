@@ -1,33 +1,17 @@
-FROM node:20-alpine AS deps
+FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
+COPY pom.xml .
+RUN mvn -B -q dependency:go-offline
+COPY src src
+RUN mvn -B -q package -DskipTests
 
-COPY package*.json ./
-RUN npm ci
-
-FROM node:20-alpine AS build
+FROM eclipse-temurin:21-jre
 WORKDIR /app
-
-COPY --from=deps /app/node_modules ./node_modules
-COPY package*.json ./
-COPY tsconfig.json tsconfig.seed.json ./
-COPY prisma ./prisma
-COPY src ./src
-
-RUN npx prisma generate
-RUN npm run build
-RUN npm prune --omit=dev
-
-FROM node:20-alpine AS runtime
-WORKDIR /app
-
-ENV NODE_ENV=production
-
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/package*.json ./
-COPY --from=build /app/prisma ./prisma
-COPY --from=build /app/dist ./dist
-
-RUN mkdir -p uploads
-
+RUN useradd --system app
+COPY --from=build /app/target/app.jar app.jar
+USER app
+ENV SPRING_PROFILES_ACTIVE=prod
+# Goi free cua Render chi co 512 MB RAM
+ENV JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -XX:MaxRAMPercentage=50 -XX:MaxMetaspaceSize=160m -Xss512k -XX:TieredStopAtLevel=1"
 EXPOSE 8080
-CMD ["node", "dist/index.js"]
+CMD ["java", "-jar", "app.jar"]
