@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import authService from '../services/auth.service';
 import { KeyRound, Mail } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 function Register() {
   const [email, setEmail] = useState('');
@@ -10,6 +11,7 @@ function Register() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -23,13 +25,13 @@ function Register() {
     setIsLoading(true);
 
     try {
+      // Đăng ký xong là đăng nhập luôn, không cần xác minh email
       const response = await authService.register(email, password);
-      toast.success(response.message || "Đăng ký thành công! Vui lòng kiểm tra email.");
-
-      // Chuyển hướng kèm theo dữ liệu (State passing)
-      navigate('/verify-otp', { state: { email } });
+      login(response.token, response.role);
+      toast.success("Đăng ký thành công!");
+      navigate('/');
     } catch (error) {
-      const errorMsg = error.response?.data?.message || "Lỗi đăng ký. Vui lòng thử lại!";
+      const errorMsg = error.response?.data?.error || "Lỗi đăng ký. Vui lòng thử lại!";
       toast.error(errorMsg);
     } finally {
       setIsLoading(false);
@@ -39,7 +41,7 @@ function Register() {
   return (
     <div>
       <h1 className="page-title">Tạo tài khoản</h1>
-      <p className="mt-3 mb-8 text-sm text-zinc-600">Chúng tôi sẽ gửi mã xác thực về email của bạn.</p>
+      <p className="mt-3 mb-8 text-sm text-zinc-600">Chỉ cần email và mật khẩu, đăng ký xong là mua hàng được ngay.</p>
 
       <form onSubmit={handleRegister} className="space-y-5">
         <div>

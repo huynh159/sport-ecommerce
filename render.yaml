@@ -38,10 +38,6 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
-      - key: BREVO_API_KEY # gui OTP qua HTTP
-        sync: false
-      - key: BREVO_SENDER_EMAIL # email da xac minh trong Brevo
-        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GEMINI_API_KEY # tim kiem AI

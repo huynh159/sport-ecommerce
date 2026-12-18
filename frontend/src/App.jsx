@@ -12,9 +12,6 @@ import { CartProvider } from './context/CartContext';
 
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
-const VerifyOtp = lazy(() => import('./pages/VerifyOtp'));
-const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
-const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Home = lazy(() => import('./pages/Home'));
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const Cart = lazy(() => import('./pages/Cart'));
@@ -54,9 +51,6 @@ function App() {
             <Route element={<AuthLayout />}>
               <Route path="/login" element={withSuspense(<Login />)} />
               <Route path="/register" element={withSuspense(<Register />)} />
-              <Route path="/verify-otp" element={withSuspense(<VerifyOtp />)} />
-              <Route path="/forgot-password" element={withSuspense(<ForgotPassword />)} />
-              <Route path="/reset-password" element={withSuspense(<ResetPassword />)} />
             </Route>
 
             <Route element={<MainLayout />}>

@@ -12,7 +12,7 @@ Code backend nằm trong `backend/src/main/java/com/smart/sport/`. Cấu trúc b
 
 | Chức năng | Frontend (`pages/`) | Controller | Service và phần liên quan |
 |---|---|---|---|
-| Đăng nhập, OTP, Google | `Login`, `Register`, `VerifyOtp`, `ForgotPassword`, `ResetPassword` | `AuthController` | `AuthService`, `security/*`, `integration/EmailService` |
+| Đăng ký, đăng nhập, Google | `Login`, `Register` | `AuthController` | `AuthService`, `security/*` |
 | Sản phẩm, tìm kiếm | `Home`, `ProductDetail`, `admin/AdminProducts` | `ProductController` | `ProductService`, `SearchText`, `Variations` |
 | Tìm kiếm AI | `Home` | `ProductController` (`/search/ai`, `/embed-all`) | `EmbeddingService`, `integration/GeminiEmbeddingClient`, `ProductVectorRepository` |
 | Danh mục | `Home`, `admin/AdminProducts` | `CategoryController` | `CategoryService` |
@@ -53,9 +53,6 @@ Code backend nằm trong `backend/src/main/java/com/smart/sport/`. Cấu trúc b
 | `/chat` | `Chat.jsx` | MainLayout |
 | `/login` | `Login.jsx` | AuthLayout |
 | `/register` | `Register.jsx` | AuthLayout |
-| `/verify-otp` | `VerifyOtp.jsx` | AuthLayout |
-| `/forgot-password` | `ForgotPassword.jsx` | AuthLayout |
-| `/reset-password` | `ResetPassword.jsx` | AuthLayout |
 | `/payment-status` | `PaymentCallback.jsx` | Standalone |
 | `/admin` | `AdminDashboard.jsx` | AdminLayout |
 | `/admin/products` | `AdminProducts.jsx` | AdminLayout |
@@ -73,7 +70,7 @@ Code backend nằm trong `backend/src/main/java/com/smart/sport/`. Cấu trúc b
 | FE Service | Backend Route | Ghi chú |
 |---|---|---|
 | `api.js` | — | Axios instance, baseURL, interceptor token |
-| `auth.service.js` | `/api/auth/*` | login, register, google, otp |
+| `auth.service.js` | `/api/auth/*` | login, register, google, đổi mật khẩu |
 | `product.service.js` | `/api/products/*` | list, detail, search, category filter |
 | `cart.service.js` | `/api/cart/*` | get, add, update, remove, clear |
 | `order.service.js` | `/api/orders/*` | create, history, detail, cancel |

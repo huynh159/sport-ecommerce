@@ -40,21 +40,9 @@ public class User {
     @Column(nullable = false, columnDefinition = "\"UserStatus\"")
     private UserStatus status = UserStatus.ACTIVE;
 
+    /** Google da xac nhan nguoi dung la chu email. Dang ky bang mat khau thi chua. */
     @Column(name = "is_verified", nullable = false)
     private boolean verified = true;
-
-    @Column(name = "otp_code")
-    private String otpCode;
-
-    @Column(name = "otp_expiry")
-    private Instant otpExpiry;
-
-    /** So lan nhap sai OTP hien tai. */
-    @Column(name = "otp_attempts", nullable = false)
-    private int otpAttempts;
-
-    @Column(name = "otp_sent_at")
-    private Instant otpSentAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
@@ -74,14 +62,11 @@ public class User {
     protected User() {
     }
 
-    public static User pendingVerification(String email, String passwordHash, String otp, Instant otpExpiry) {
+    public static User withPassword(String email, String passwordHash) {
         User user = new User();
         user.email = email;
         user.password = passwordHash;
         user.verified = false;
-        user.otpCode = otp;
-        user.otpExpiry = otpExpiry;
-        user.otpSentAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
         return user;
     }
 
@@ -90,10 +75,6 @@ public class User {
         user.email = email;
         user.password = "";
         return user;
-    }
-
-    public boolean hasValidOtp(String otp, Instant now) {
-        return otp != null && otp.equals(otpCode) && otpExpiry != null && !otpExpiry.isBefore(now);
     }
 
     public boolean hasPassword() {

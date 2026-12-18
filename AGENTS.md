@@ -25,5 +25,5 @@
 
 ## 🔌 Tích hợp bên ngoài
 - **Thanh toán**: VNPay (`service/PaymentService.java`).
-- **Xác thực**: JWT email/password + Google OAuth2 (`@react-oauth/google`) + OTP.
+- **Xác thực**: JWT email/password + Google OAuth2 (`@react-oauth/google`). Không có OTP: đăng ký xong là đăng nhập luôn.
 - **Real-time**: Socket.io (`socket/RealtimeGateway.java`) cho Chat & Notifications.

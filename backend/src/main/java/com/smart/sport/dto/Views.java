@@ -129,7 +129,7 @@ public final class Views {
         return map("id", u.getId(), "email", u.getEmail());
     }
 
-    /** Khong bao gio chua mat khau hoac OTP. */
+    /** Khong bao gio chua mat khau. */
     public static Map<String, Object> user(User u) {
         return map("id", u.getId(), "email", u.getEmail(), "role", u.getRole(), "status", u.getStatus(),
                 "isVerified", u.isVerified(), "createdAt", u.getCreatedAt());

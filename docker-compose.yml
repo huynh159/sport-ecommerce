@@ -28,16 +28,12 @@ services:
       DATABASE_URL: postgresql://postgres:1@postgres:5432/sport_shop_demo?schema=public
       SEED_CATALOG: "true"
       SEED_DEMO_DATA: "true"
-      # Chưa cấu hình email thì in mã OTP ra log để thử trên máy. Deploy thật phải bỏ dòng này
-      LOG_OTP: "true"
       JWT_SECRET: ${JWT_SECRET:-change-this-secret-before-deploy}
       FRONTEND_BASE_URL: http://localhost:3001
       CORS_ORIGIN: http://localhost:3001
       # Phải trùng clientId trong frontend/src/main.jsx
       GOOGLE_CLIENT_ID: 522816009965-i2sd2f4cokadnsmeokai3vdngbgi4ftg.apps.googleusercontent.com
       # Các khóa bên dưới lấy từ file .env cạnh file này (mẫu: .env.example)
-      BREVO_API_KEY: ${BREVO_API_KEY:-}
-      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}

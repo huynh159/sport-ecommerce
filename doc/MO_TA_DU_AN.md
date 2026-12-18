@@ -19,7 +19,7 @@ Dự án gồm hai phần: giao diện web viết bằng React và máy chủ vi
 
 **Phía khách hàng**
 
-- Đăng ký bằng email có xác minh OTP, đăng nhập bằng mật khẩu hoặc Google, quên mật khẩu
+- Đăng ký bằng email và mật khẩu (đăng ký xong là đăng nhập luôn), đăng nhập bằng Google
 - Tìm kiếm theo từ khóa, hoặc theo ý nghĩa câu hỏi bằng AI (Google Gemini)
 - Sản phẩm có nhiều màu và size, gợi ý sản phẩm tương tự
 - Giỏ hàng, xem trước tổng tiền gồm khuyến mãi và phí giao hàng
@@ -53,7 +53,7 @@ Dự án gồm hai phần: giao diện web viết bằng React và máy chủ vi
 | Máy chủ | Java 21, Spring Boot 4, Spring Security, Spring Data JPA |
 | Cơ sở dữ liệu | PostgreSQL, Flyway |
 | Tức thời | Socket.IO |
-| Dịch vụ ngoài | VNPay, Google đăng nhập, Gemini, Cloudinary, Brevo, Giao Hàng Tiết Kiệm |
+| Dịch vụ ngoài | VNPay, Google đăng nhập, Gemini, Cloudinary, Giao Hàng Tiết Kiệm |
 | Triển khai | Docker, GitHub Actions, Render, Vercel |
 
 ## Cấu trúc thư mục
@@ -75,7 +75,7 @@ Cần Docker.
 docker compose up -d --build
 ```
 
-Mở http://localhost:3001. Lần chạy đầu tiên tự nạp sản phẩm và đơn hàng mẫu. Khi chưa cấu hình email, mã OTP được in trong log: `docker compose logs backend`.
+Mở http://localhost:3001. Lần chạy đầu tiên tự nạp sản phẩm và đơn hàng mẫu.
 
 Database mới chưa có tài khoản quản trị. Đăng ký một tài khoản trên web, cấp quyền bằng lệnh dưới đây, rồi đăng nhập lại:
 

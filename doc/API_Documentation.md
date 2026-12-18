@@ -10,12 +10,9 @@ Cột **Quyền**: *Công khai*, *Đăng nhập* (mọi tài khoản), *Cửa h�
 
 | Method | Đường dẫn | Chức năng | Quyền | Dữ liệu gửi |
 |---|---|---|---|---|
-| POST | `/api/auth/register` | Đăng ký, gửi OTP | Công khai | `email, password` |
-| POST | `/api/auth/verify-otp` | Xác minh email | Công khai | `email, otp` |
+| POST | `/api/auth/register` | Đăng ký, trả về token như đăng nhập | Công khai | `email, password` |
 | POST | `/api/auth/login` | Đăng nhập, trả về token | Công khai | `email, password` |
 | POST | `/api/auth/google-login` | Đăng nhập Google | Công khai | `idToken` |
-| POST | `/api/auth/forgot-password` | Gửi OTP đặt lại mật khẩu | Công khai | `email` |
-| POST | `/api/auth/reset-password` | Đặt lại mật khẩu | Công khai | `email, otp, newPassword` |
 | PUT | `/api/auth/change-password` | Đổi mật khẩu | Đăng nhập | `currentPassword, newPassword` |
 | GET | `/api/auth/me` | Thông tin tài khoản | Đăng nhập | |
 

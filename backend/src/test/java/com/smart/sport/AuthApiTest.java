@@ -1,20 +1,25 @@
 package com.smart.sport;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.smart.sport.security.GoogleTokenVerifier;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 class AuthApiTest extends ApiTest {
+
+    @MockitoBean GoogleTokenVerifier google;
 
     String email;
 
@@ -24,76 +29,42 @@ class AuthApiTest extends ApiTest {
     }
 
     @Test
-    void registerVerifyLoginAndReadProfile() throws Exception {
-        register("secret1").andExpect(status().isCreated()).andExpect(jsonPath("$.userId").isNumber());
-        register("secret1").andExpect(status().isTooManyRequests());
-        login("secret1").andExpect(status().isForbidden());
-
-        send(post("/api/auth/verify-otp"), "{'email':'%s','otp':'000000'}").andExpect(status().isBadRequest());
-        verify().andExpect(status().isOk());
+    void registerLogsInRightAwayWithoutEmailVerification() throws Exception {
+        register("abc").andExpect(status().isBadRequest());
+        String token = register("secret1").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.role").value("CUSTOMER"))
+                .andReturn().getResponse().getContentAsString();
         register("secret1").andExpect(status().isConflict());
         login("wrong").andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("Email hoặc mật khẩu không chính xác"));
 
-        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token("secret1")))
+        String bearer = "Bearer " + json.readTree(token).get("token").asString();
+        mvc.perform(get("/api/auth/me").header("Authorization", bearer))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email))
-                .andExpect(jsonPath("$.role").value("CUSTOMER"))
-                .andExpect(jsonPath("$.isVerified").value(true));
+                .andExpect(jsonPath("$.isVerified").value(false));
     }
 
     @Test
-    void otpExpiryIsStoredInUtcAndExpiredOtpIsRejected() throws Exception {
+    void googleOwnerRemovesThePasswordSomeoneElseRegisteredWith() throws Exception {
         register("secret1");
-        Double minutes = db.queryForObject("select extract(epoch from otp_expiry - (now() at time zone 'UTC')) / 60 "
-                + "from users where email = ?", Double.class, email);
-        assertThat(minutes).isBetween(9.0, 10.1);
-
-        db.update("update users set otp_expiry = (now() at time zone 'UTC') - interval '1 second' where email = ?",
-                email);
-        verify().andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void resetAndChangePassword() throws Exception {
-        register("secret1");
-        verify();
-        allowNewOtp();
-        send(post("/api/auth/forgot-password"), "{'email':'%s'}").andExpect(status().isOk());
-        send(post("/api/auth/reset-password"), "{'email':'%s','otp':'" + otp() + "','newPassword':'secret2'}")
-                .andExpect(status().isOk());
+        when(google.verifyAndGetEmail("id-token")).thenReturn(email);
+        send(post("/api/auth/google-login"), "{'idToken':'id-token'}").andExpect(status().isOk());
         login("secret1").andExpect(status().isUnauthorized());
-
-        String bearer = "Bearer " + token("secret2");
-        send(put("/api/auth/change-password").header("Authorization", bearer),
-                "{'currentPassword':'secret2','newPassword':'abc'}").andExpect(status().isBadRequest());
-        send(put("/api/auth/change-password").header("Authorization", bearer),
-                "{'currentPassword':'secret2','newPassword':'secret3'}").andExpect(status().isOk());
-        login("secret3").andExpect(status().isOk());
+        assertThat(db.queryForObject("select is_verified from users where email = ?", Boolean.class, email)).isTrue();
     }
 
     @Test
-    void otpIsLockedAfterFiveWrongGuessesAndCanBeRequestedAgain() throws Exception {
+    void changePassword() throws Exception {
         register("secret1");
-        for (int i = 0; i < 5; i++) {
-            send(post("/api/auth/verify-otp"), "{'email':'%s','otp':'000000'}").andExpect(status().isBadRequest());
-        }
-        verify().andExpect(status().isBadRequest());
-
-        allowNewOtp();
-        register("secret2").andExpect(status().isCreated()); // chua xac minh thi duoc dang ky lai
-        verify().andExpect(status().isOk());
-        login("secret1").andExpect(status().isUnauthorized());
+        String bearer = "Bearer " + token("secret1");
+        send(put("/api/auth/change-password").header("Authorization", bearer),
+                "{'currentPassword':'wrong1','newPassword':'secret2'}").andExpect(status().isBadRequest());
+        send(put("/api/auth/change-password").header("Authorization", bearer),
+                "{'currentPassword':'secret1','newPassword':'abc'}").andExpect(status().isBadRequest());
+        send(put("/api/auth/change-password").header("Authorization", bearer),
+                "{'currentPassword':'secret1','newPassword':'secret2'}").andExpect(status().isOk());
         login("secret2").andExpect(status().isOk());
-    }
-
-    @Test
-    void forgotPasswordDoesNotRevealWhichEmailsExist() throws Exception {
-        String unknown = send(post("/api/auth/forgot-password"), "{'email':'%s'}").andReturn().getResponse()
-                .getContentAsString();
-        register("secret1");
-        assertThat(send(post("/api/auth/forgot-password"), "{'email':'%s'}").andReturn().getResponse()
-                .getContentAsString()).isEqualTo(unknown);
     }
 
     @Test
@@ -104,7 +75,6 @@ class AuthApiTest extends ApiTest {
                 .andExpect(jsonPath("$.error").value("Token không hợp lệ hoặc đã hết hạn"));
 
         register("secret1");
-        verify();
         String bearer = "Bearer " + token("secret1");
         db.update("update users set status = 'LOCKED' where email = ?", email);
         mvc.perform(get("/api/auth/me").header("Authorization", bearer)).andExpect(status().isUnauthorized())
@@ -129,20 +99,8 @@ class AuthApiTest extends ApiTest {
         return send(post("/api/auth/login"), "{'email':'%s','password':'" + password + "'}");
     }
 
-    private ResultActions verify() throws Exception {
-        return send(post("/api/auth/verify-otp"), "{'email':'%s','otp':'" + otp() + "'}");
-    }
-
     private String token(String password) throws Exception {
         return json.readTree(login(password).andReturn().getResponse().getContentAsString()).get("token").asString();
-    }
-
-    private void allowNewOtp() {
-        db.update("update users set otp_sent_at = otp_sent_at - interval '2 minutes' where email = ?", email);
-    }
-
-    private String otp() {
-        return db.queryForObject("select otp_code from users where email = ?", String.class, email);
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String body) throws Exception {

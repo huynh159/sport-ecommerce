@@ -42,40 +42,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     @Modifying
     @Transactional
-    @Query("update User u set u.verified = true, u.otpCode = null, u.otpExpiry = null where u.id = :id")
-    void markVerified(Integer id);
-
-    @Modifying
-    @Transactional
-    @Query("""
-            update User u set u.otpCode = :otp, u.otpExpiry = :expiry, u.otpSentAt = :now, u.otpAttempts = 0
-            where u.id = :id""")
-    void updateOtp(Integer id, String otp, Instant expiry, Instant now);
-
-    /** Chi xoa khi ma OTP do van la ma moi nhat. */
-    @Modifying
-    @Transactional
-    @Query("update User u set u.otpSentAt = null where u.id = :id and u.otpCode = :otp")
-    void clearOtpCooldown(Integer id, String otp);
-
-    /** Dang ky lai khi tai khoan cu chua tung xac minh. */
-    @Modifying
-    @Transactional
-    @Query("""
-            update User u set u.password = :hash, u.otpCode = :otp, u.otpExpiry = :expiry, u.otpSentAt = :now,
-                u.otpAttempts = 0 where u.id = :id and u.verified = false""")
-    void restartRegistration(Integer id, String hash, String otp, Instant expiry, Instant now);
-
-    /** Tinh mot lan thu OTP truoc khi so sanh. Tra ve 0 neu da het so lan thu. */
-    @Modifying
-    @Transactional
-    @Query("update User u set u.otpAttempts = u.otpAttempts + 1 where u.id = :id and u.otpAttempts < :max")
-    int countOtpAttempt(Integer id, int max);
-
-    @Modifying
-    @Transactional
-    @Query("update User u set u.password = :hash, u.verified = true, u.otpCode = null, u.otpExpiry = null where u.id = :id")
-    void resetPassword(Integer id, String hash);
+    @Query("update User u set u.verified = true, u.password = '' where u.id = :id")
+    void claimByEmailOwner(Integer id);
 
     @Modifying
     @Transactional

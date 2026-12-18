@@ -23,25 +23,13 @@ public class AuthController {
     record Credentials(String email, String password) {
     }
 
-    record OtpRequest(String email, String otp) {
-    }
-
     record GoogleRequest(String idToken) {
-    }
-
-    record EmailRequest(String email) {
-    }
-
-    record ResetRequest(String email, String otp, String newPassword) {
     }
 
     record ChangePasswordRequest(String currentPassword, String newPassword) {
     }
 
     record MessageResponse(String message) {
-    }
-
-    record RegisterResponse(String message, Integer userId) {
     }
 
     record MeResponse(Integer id, String email, String role, String status,
@@ -56,15 +44,8 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    RegisterResponse register(@RequestBody Credentials body) {
-        Integer userId = auth.register(body.email(), body.password());
-        return new RegisterResponse("Đăng ký thành công. Kiểm tra email để xác minh OTP.", userId);
-    }
-
-    @PostMapping("/verify-otp")
-    MessageResponse verifyOtp(@RequestBody OtpRequest body) {
-        auth.verifyOtp(body.email(), body.otp());
-        return new MessageResponse("Xác minh OTP thành công");
+    LoginResult register(@RequestBody Credentials body) {
+        return auth.register(body.email(), body.password());
     }
 
     @PostMapping("/login")
@@ -75,17 +56,6 @@ public class AuthController {
     @PostMapping("/google-login")
     LoginResult googleLogin(@RequestBody GoogleRequest body) {
         return auth.googleLogin(body.idToken());
-    }
-
-    @PostMapping("/forgot-password")
-    MessageResponse forgotPassword(@RequestBody EmailRequest body) {
-        return new MessageResponse(auth.forgotPassword(body.email()));
-    }
-
-    @PostMapping("/reset-password")
-    MessageResponse resetPassword(@RequestBody ResetRequest body) {
-        auth.resetPassword(body.email(), body.otp(), body.newPassword());
-        return new MessageResponse("Đổi mật khẩu thành công");
     }
 
     @PutMapping("/change-password")

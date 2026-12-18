@@ -24,7 +24,7 @@ Website bán đồ thể thao: khách tìm sản phẩm, đặt hàng, thanh to�
 - **Khuyến mãi:** voucher giảm giá, miễn phí vận chuyển, flash sale có giới hạn suất
 - **Đơn hàng:** COD và VNPay, theo dõi, hủy đơn, trả hàng và hoàn tiền
 - **Tức thời:** chat với cửa hàng và thông báo đơn hàng qua Socket.IO
-- **Tài khoản:** email có xác minh OTP, đăng nhập Google, ba quyền khách hàng, nhân viên và quản trị
+- **Tài khoản:** đăng ký bằng email và mật khẩu (không cần xác minh), đăng nhập Google, ba quyền khách hàng, nhân viên và quản trị
 - **Quản trị:** thống kê doanh thu, xuất PDF, quản lý sản phẩm, đơn hàng, khuyến mãi, tài khoản
 
 ## Chạy nhanh bằng Docker
@@ -44,11 +44,7 @@ Lần chạy đầu tiên tự tạo bảng, nạp sản phẩm và đơn hàng 
 
 ### Tạo tài khoản quản trị
 
-1. Đăng ký tài khoản trên web. Khi chưa cấu hình email, mã OTP nằm trong log:
-
-   ```bash
-   docker compose logs backend
-   ```
+1. Đăng ký tài khoản trên web.
 
 2. Cấp quyền quản trị, thay bằng email của bạn:
 
@@ -60,7 +56,7 @@ Lần chạy đầu tiên tự tạo bảng, nạp sản phẩm và đơn hàng 
 
 ### Dịch vụ ngoài
 
-Web chạy được khi chưa có các dịch vụ này, nhưng chức năng tương ứng sẽ tắt: thanh toán VNPay, tải ảnh (Cloudinary), tìm kiếm AI (Gemini), gửi email (Brevo). Muốn bật thì chép `.env.example` thành `.env`, điền khóa rồi chạy lại `docker compose up -d`.
+Web chạy được khi chưa có các dịch vụ này, nhưng chức năng tương ứng sẽ tắt: thanh toán VNPay, tải ảnh (Cloudinary), tìm kiếm AI (Gemini). Muốn bật thì chép `.env.example` thành `.env`, điền khóa rồi chạy lại `docker compose up -d`.
 
 ## Chạy khi phát triển
 
@@ -106,7 +102,7 @@ graph LR
     FE[React] -->|REST| BE[Spring Boot]
     FE <-->|Socket.IO| BE
     BE --> DB[(PostgreSQL)]
-    BE --> EXT[VNPay, Gemini, Cloudinary, Brevo, GHTK]
+    BE --> EXT[VNPay, Gemini, Cloudinary, GHTK]
 ```
 
 ```

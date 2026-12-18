@@ -13,7 +13,7 @@ Mã nguồn nằm trong `src/main/java/com/smart/sport`:
 | `repository` | Truy vấn dữ liệu |
 | `entity` | Bảng trong database |
 | `dto` | Dữ liệu vào và ra của API |
-| `integration` | Gọi dịch vụ ngoài: Cloudinary (lưu ảnh), Brevo, GHTK, Gemini |
+| `integration` | Gọi dịch vụ ngoài: Cloudinary (lưu ảnh), GHTK, Gemini |
 | `security`, `socket`, `scheduler` | JWT, realtime, tự hủy đơn quá hạn |
 
 Bảng được tạo và nâng cấp tự động bằng Flyway khi khởi động (`src/main/resources/db/migration`). Muốn đổi bảng thì thêm file `V5__...sql`, không sửa file đã chạy.
@@ -111,7 +111,6 @@ Frontend và backend phải lên cùng lúc, vì hai bên dùng chung một bộ
 | `FRONTEND_BASE_URL`, `CORS_ORIGIN` | Địa chỉ Vercel, không có `/` ở cuối. Sai `CORS_ORIGIN` thì cả API lẫn realtime bị chặn |
 | `VNP_TMN_CODE`, `VNP_HASH_SECRET`, `VNP_URL`, `VNP_RETURN_URL` | Thanh toán VNPay. `VNP_URL` lấy trong email VNPay gửi, phải đi cùng bộ với mã |
 | `CLOUDINARY_*` | Lưu ảnh. Ổ đĩa của Render mất dữ liệu sau mỗi lần deploy |
-| `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | Gửi OTP |
 | `GOOGLE_CLIENT_ID`, `GEMINI_API_KEY` | Đăng nhập Google, tìm kiếm AI |
 | `SEED_CATALOG` | `true` thì tự nạp sản phẩm mẫu khi database chưa có sản phẩm nào, mặc định `false` |
 | `SEED_DEMO_DATA` | `true` thì nạp thêm đơn hàng, đánh giá, voucher giả để trình diễn, mặc định `false` |

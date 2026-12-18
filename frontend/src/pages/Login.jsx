@@ -28,7 +28,7 @@ function Login() {
         navigate('/');
       }
     } catch (error) {
-      const errorMsg = error.response?.data?.message || "Lỗi đăng nhập. Vui lòng thử lại!";
+      const errorMsg = error.response?.data?.error || "Lỗi đăng nhập. Vui lòng thử lại!";
       toast.error(errorMsg);
     } finally {
       setIsLoading(false);
@@ -47,7 +47,7 @@ function Login() {
         navigate('/');
       }
     } catch (error) {
-      const errorMsg = error.response?.data?.message || "Lỗi đăng nhập qua Google!";
+      const errorMsg = error.response?.data?.error || "Lỗi đăng nhập qua Google!";
       toast.error(errorMsg);
     } finally {
       setIsLoading(false);
@@ -91,11 +91,6 @@ function Login() {
               placeholder="••••••••"
               required
             />
-          </div>
-          <div className="flex justify-end mt-2">
-            <Link to="/forgot-password" className="text-sm font-medium text-zinc-700 hover:text-zinc-950 underline underline-offset-4">
-              Quên mật khẩu?
-            </Link>
           </div>
         </div>
 

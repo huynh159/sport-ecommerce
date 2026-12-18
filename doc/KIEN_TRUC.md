@@ -21,7 +21,7 @@ graph TB
     end
 
     DB[(PostgreSQL)]
-    EXT[Cloudinary, Brevo, Gemini, GHTK]
+    EXT[Cloudinary, Gemini, GHTK]
     VNP[VNPay]
 
     FE -->|REST| SEC --> CTL --> SVC
@@ -44,14 +44,14 @@ graph TB
 | `repository` | Truy vấn: Spring Data JPA cho bảng, `JdbcClient` cho thống kê và vector |
 | `entity` | Mỗi class ứng với một bảng, kèm các enum trạng thái |
 | `dto` | `Body` đọc JSON gửi lên, `Views` quyết định JSON trả về |
-| `integration` | Gọi dịch vụ ngoài qua HTTP hoặc SMTP |
+| `integration` | Gọi dịch vụ ngoài qua HTTP |
 | `security` | Tạo và kiểm tra JWT, băm mật khẩu, kiểm tra token Google |
 | `socket` | Gửi sự kiện tức thời |
 | `scheduler` | Hủy đơn VNPay quá hạn, chạy mỗi 30 giây |
 | `config` | Phân quyền, CORS, kết nối database, định dạng JSON |
 | `exception` | `ApiException` cho lỗi nghiệp vụ, `ApiExceptionHandler` đổi lỗi thành JSON |
 
-Không trả thẳng entity ra ngoài. Mọi JSON đi qua `Views`, nhờ đó mật khẩu và OTP không bị lộ.
+Không trả thẳng entity ra ngoài. Mọi JSON đi qua `Views`, nhờ đó mật khẩu không bị lộ.
 
 ## Một request đi qua hệ thống
 
@@ -131,7 +131,7 @@ Tiền có trạng thái riêng (`PaymentStatus`): `UNPAID` → `PAID` → `REFU
 - Mỗi request, `JwtAuthFilter` đọc trạng thái và quyền từ database. Khóa tài khoản hoặc đổi quyền có hiệu lực ở request kế tiếp.
 - Quyền theo đường dẫn khai báo tập trung trong `config/SecurityConfig.java`. Việc kiểm tra dữ liệu có thuộc về người gọi hay không nằm trong service.
 - Socket.IO xác thực bằng cùng loại token lúc kết nối. Khóa tài khoản thì server ngắt luôn kết nối.
-- Mật khẩu băm bằng BCrypt. OTP có hạn 10 phút, sai tối đa 5 lần, cách 60 giây mới được gửi lại.
+- Mật khẩu băm bằng BCrypt. Đăng ký không cần xác minh email. Vì ai cũng có thể đăng ký trước bằng email của người khác, khi chủ thật đăng nhập Google lần đầu, mật khẩu cũ của tài khoản bị xoá.
 - Kết quả VNPay chỉ được tin khi đúng chữ ký HMAC-SHA512 và đúng số tiền.
 
 ## Tức thời (Socket.IO)
