@@ -81,18 +81,20 @@ Khi `SEED_DEMO_DATA=true`, server nạp thêm dữ liệu **giả** từ `seed/d
 Frontend và backend phải lên cùng lúc, vì hai bên dùng chung một bộ API.
 
 1. **Neon (database).** Tạo project, lấy chuỗi kết nối trực tiếp (tắt "Connection pooling"). Nếu muốn giữ dữ liệu đang có, sao lưu database cũ và nhập vào Neon trước khi chạy backend lần đầu.
-2. **Render (backend).** Tạo Blueprint từ `render.yaml` ở thư mục gốc rồi nhập các giá trị được hỏi. Sửa địa chỉ Vercel và Render trong file nếu tên của bạn khác.
+2. **Render (backend).** New → Blueprint, chọn repo; Render đọc `render.yaml` ở thư mục gốc (Docker, thư mục `backend`, nhánh `main`) rồi hỏi các giá trị bí mật. Không tạo service kiểu Node: backend là Java, chỉ chạy được bằng Docker. Có địa chỉ Render rồi thì sửa `VNP_RETURN_URL` và địa chỉ Vercel trong file nếu tên của bạn khác.
 3. **Vercel (frontend).** Thư mục gốc `frontend`, đặt hai biến rồi build lại:
    - `VITE_API_BASE_URL=https://<tên-render>.onrender.com/api`
    - `VITE_WS_URL=https://<tên-render>.onrender.com`
 4. **VNPay.** Khai báo IPN URL: `https://<tên-render>.onrender.com/api/payment/vnpay-ipn`.
-5. **Tài khoản admin.** Database mới chưa có admin. Đăng ký một tài khoản trên web, rồi chạy trong Neon SQL Editor:
+5. **Tài khoản admin.** Khi `SEED_DEMO_DATA=true`, server tự tạo `admin@example.com` (mật khẩu `Demo@123`). Muốn dùng tài khoản riêng thì đăng ký trên web, rồi chạy trong Neon SQL Editor:
 
    ```sql
    UPDATE users SET role = 'ADMIN' WHERE email = 'email-cua-ban';
    ```
 
    Đăng xuất và đăng nhập lại để nhận quyền.
+
+Sau đó, đẩy code lên `main` là Render và Vercel tự deploy (Render: Settings → Branch là `main`; Vercel: Settings → Environments → Production → Branch Tracking là `main`).
 
 | Biến | Ghi chú |
 |---|---|
