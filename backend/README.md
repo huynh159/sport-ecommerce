@@ -70,22 +70,11 @@ Khi `SEED_CATALOG=true` và bảng `products` trống, server tự nạp 114 s�
 
 Tên, giá, size và ảnh lấy từ trang MaxxSport tháng 12/2026 (địa chỉ gốc ở trường `source`), mô tả tự viết. Ảnh thuộc bản quyền của MaxxSport và các hãng: chỉ dùng để trình diễn, không dùng để bán hàng thật.
 
-Khi `SEED_DEMO_DATA=true`, server nạp thêm dữ liệu **giả** từ `seed/demo.sql`: khách hàng, voucher, flash sale, 240 đơn hàng, đánh giá, chat, thông báo, giỏ hàng. Việc này chỉ chạy khi có sản phẩm mẫu mà chưa có đơn hàng nào. Các tài khoản `*.demo@example.com` không có mật khẩu nên không đăng nhập được. Bán hàng thật thì phải tắt biến này.
+Khi `SEED_DEMO_DATA=true`, server nạp thêm dữ liệu **giả** từ `seed/demo.sql`: khách hàng, voucher, flash sale, 240 đơn hàng, đánh giá, chat, thông báo, giỏ hàng. Việc này chỉ chạy khi có sản phẩm mẫu mà chưa có đơn hàng nào. Các tài khoản `*.demo@example.com` không có mật khẩu nên không đăng nhập được. Ngoài ra, mỗi lần khởi động server đều tạo (hoặc đặt lại) hai tài khoản dùng thử, hiện sẵn trên trang đăng nhập, mật khẩu `Demo@123`: `khachhang@example.com` (khách hàng) và `admin@example.com` (admin). Bán hàng thật thì phải tắt biến này.
 
-## CI/CD: nâng và lùi phiên bản
+## Deploy
 
-- **Kiểm thử** (`.github/workflows/ci.yml`): tự chạy khi đẩy code lên `main` hoặc mở pull request. Chưa đưa gì lên web thật.
-- **Nâng hoặc lùi phiên bản** (`.github/workflows/release.yml`): chạy tay trong GitHub → Actions → Run workflow. Nâng bản thì test lại, gắn tag `vX.Y.Z` rồi cập nhật nhánh `production`. Lùi bản thì đưa code của tag cũ lên lại, không test lại.
-- Render và Vercel chỉ deploy từ nhánh `production`. Không sửa hoặc đẩy code thẳng lên nhánh này.
-
-Cài một lần, theo đúng thứ tự:
-
-1. Đẩy code lên `main`, chờ **Kiểm thử** đạt, rồi chạy **Nâng phiên bản** để tạo nhánh `production`.
-2. Render đọc `render.yaml`, đã trỏ sẵn vào nhánh `production`.
-3. Vercel: Root Directory là `frontend`; Settings → Environments → Production → Branch Tracking đổi thành `production`.
-4. GitHub: Settings → Secrets and variables → Actions → Variables, thêm `BACKEND_URL` = địa chỉ Render. Nhờ đó quy trình báo được backend đã chạy bản mới hay chưa.
-
-**Lùi bản không lùi database.** Bản cũ vẫn phải chạy được với bảng mới, nên file migration chỉ được thêm bảng, hoặc thêm cột cho phép trống hay có giá trị mặc định. Muốn xóa hoặc đổi tên cột thì làm ở một phiên bản sau, khi không còn cần lùi về bản đang dùng cột đó.
+Đẩy code lên nhánh `main` là Render (backend) và Vercel (frontend) tự build và deploy, không qua bước kiểm thử nào. Muốn kiểm tra trước thì tự chạy `./mvnw verify` và `npm run build` trên máy.
 
 ## Đưa lên mạng
 

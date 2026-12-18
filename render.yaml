@@ -6,7 +6,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    branch: production # chi quy trinh CI/CD moi day len nhanh nay, sau khi test dat
+    branch: main # day code len main la tu deploy
     autoDeployTrigger: commit
     rootDir: backend
     healthCheckPath: /health
