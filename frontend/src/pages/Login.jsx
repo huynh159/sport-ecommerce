@@ -2,9 +2,16 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import authService from '../services/auth.service';
-import { KeyRound, Mail } from 'lucide-react';
+import { KeyRound, Mail, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
+
+// Tai khoan dung thu cho nha tuyen dung. Backend tu tao (DemoAccountSeeder) khi bat SEED_DEMO_DATA.
+const DEMO_PASSWORD = 'Demo@123';
+const DEMO_ACCOUNTS = [
+  { label: 'Khách mua hàng', email: 'khachhang@example.com', icon: ShoppingBag },
+  { label: 'Quản trị viên', email: 'admin@example.com', icon: ShieldCheck },
+];
 
 function Login() {
   const [email, setEmail] = useState('');
@@ -13,12 +20,11 @@ function Login() {
   const navigate = useNavigate(); // Hook chuyển trang (Routing parameter)
   const { login } = useAuth(); // Dùng hàm login từ Context để cập nhật trạng thái toàn cục
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
+  const loginWith = async (loginEmail, loginPassword) => {
     setIsLoading(true);
 
     try {
-      const response = await authService.login(email, password);
+      const response = await authService.login(loginEmail, loginPassword);
       login(response.token, response.role); // Lưu token + role vào Context
       toast.success(response.message || "Đăng nhập thành công!");
       // Phân quyền: Admin → /admin, User → /
@@ -33,6 +39,17 @@ function Login() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    loginWith(email, password);
+  };
+
+  const handleDemoLogin = (account) => {
+    setEmail(account.email);
+    setPassword(DEMO_PASSWORD);
+    loginWith(account.email, DEMO_PASSWORD);
   };
 
   const handleGoogleSuccess = async (credentialResponse) => {
@@ -58,6 +75,30 @@ function Login() {
     <div>
       <h1 className="page-title">Đăng nhập</h1>
       <p className="mt-3 mb-8 text-sm text-zinc-600">Xem đơn mua, voucher và chat với cửa hàng.</p>
+
+      <div className="mb-8 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+        <p className="text-sm font-semibold text-zinc-950">Tài khoản dùng thử</p>
+        <p className="mt-1 text-xs text-zinc-600">
+          Bấm để đăng nhập ngay. Mật khẩu chung: <code className="font-mono text-zinc-950">{DEMO_PASSWORD}</code>
+        </p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {DEMO_ACCOUNTS.map((account) => (
+            <button
+              key={account.email}
+              type="button"
+              disabled={isLoading}
+              onClick={() => handleDemoLogin(account)}
+              className="flex items-center gap-3 rounded-md border border-zinc-200 bg-white px-3 py-2 text-left transition hover:border-zinc-950 disabled:opacity-50"
+            >
+              <account.icon className="h-5 w-5 shrink-0 text-zinc-500" />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-zinc-950">{account.label}</span>
+                <span className="block truncate text-xs text-zinc-500">{account.email}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
 
       <form onSubmit={handleLogin} className="space-y-5">
         <div>

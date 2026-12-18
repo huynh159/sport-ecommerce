@@ -9,9 +9,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.smart.sport.security.GoogleTokenVerifier;
+import com.smart.sport.security.PasswordHasher;
+import com.smart.sport.service.DemoAccountSeeder;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
@@ -20,6 +23,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class AuthApiTest extends ApiTest {
 
     @MockitoBean GoogleTokenVerifier google;
+    @Autowired PasswordHasher hasher;
 
     String email;
 
@@ -89,6 +93,22 @@ class AuthApiTest extends ApiTest {
         mvc.perform(get("/api/admin/orders").header("Authorization", bearer)).andExpect(status().isOk());
         db.update("update users set role = 'CUSTOMER' where id = ?", staff);
         mvc.perform(get("/api/admin/orders").header("Authorization", bearer)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void demoAccountsAlwaysLogInWithTheSharedPassword() throws Exception {
+        DemoAccountSeeder seeder = new DemoAccountSeeder(db, hasher);
+        try {
+            seeder.run(null);
+            email = "admin@example.com";
+            db.update("update users set status = 'LOCKED', password = '', role = 'CUSTOMER' where email = ?", email);
+            seeder.run(null); // khoi dong lai thi tra ve nhu cu
+            login("Demo@123").andExpect(status().isOk()).andExpect(jsonPath("$.role").value("ADMIN"));
+            email = "khachhang@example.com";
+            login("Demo@123").andExpect(status().isOk()).andExpect(jsonPath("$.role").value("CUSTOMER"));
+        } finally {
+            db.update("delete from users where email in ('admin@example.com', 'khachhang@example.com')");
+        }
     }
 
     private ResultActions register(String password) throws Exception {
