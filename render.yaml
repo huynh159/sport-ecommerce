@@ -1,0 +1,44 @@
+# Backend Java chay bang Docker tren Render. Database dat o Neon (mien phi, khong het han),
+# nen file nay khong khai bao database cua Render.
+services:
+  - type: web
+    name: sport-shop-backend
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: production # chi quy trinh CI/CD moi day len nhanh nay, sau khi test dat
+    autoDeployTrigger: commit
+    rootDir: backend
+    healthCheckPath: /health
+    envVars:
+      # sync: false = Render hoi gia tri khi tao service, khong luu trong Git
+      - key: DATABASE_URL # chuoi ket noi truc tiep (khong pooler) cua Neon
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_BASE_URL # dia chi Vercel, khong co dau / o cuoi
+        value: https://s-mart-ecommerce.vercel.app
+      - key: SEED_CATALOG # tu nap san pham mau khi database con trong
+        value: "true"
+      - key: SEED_DEMO_DATA # don hang, danh gia, voucher gia de trinh dien; ban hang that thi dat "false"
+        value: "true"
+      - key: CORS_ORIGIN
+        value: https://s-mart-ecommerce.vercel.app
+      - key: VNP_TMN_CODE
+        sync: false
+      - key: VNP_HASH_SECRET
+        sync: false
+      - key: VNP_URL # sandbox; ban that thi thay bang dia chi VNPay cap
+        value: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+      - key: VNP_RETURN_URL # dia chi that cua service tren Render, tao service moi thi phai sua lai
+        value: https://sport-shop-backend-263m.onrender.com/api/payment/vnpay-callback
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GEMINI_API_KEY # tim kiem AI
+        sync: false

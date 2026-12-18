@@ -1,0 +1,48 @@
+# =========================
+# Build
+# =========================
+node_modules/
+dist/
+target/
+dist-ssr/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# =========================
+# Environment Variables
+# =========================
+.env
+.env.*
+!.env.example
+*.pem
+
+# =========================
+# IDEs
+# =========================
+.idea/
+*.iml
+*.iws
+.vscode/
+.cursor/
+.codegraph/
+.project
+.classpath
+.settings/
+
+# =========================
+# OS Files
+# =========================
+.DS_Store
+Thumbs.db
+ehthumbs.db
+$RECYCLE.BIN/
+
+# =========================
+# Project Specific
+# =========================
+uploads/
