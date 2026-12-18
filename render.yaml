@@ -31,7 +31,7 @@ services:
       - key: VNP_URL # sandbox; ban that thi thay bang dia chi VNPay cap
         value: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
       - key: VNP_RETURN_URL # dia chi that cua service tren Render, tao service moi thi phai sua lai
-        value: https://sport-shop-backend-263m.onrender.com/api/payment/vnpay-callback
+        value: https://sport-shop-backend-bx0z.onrender.com/api/payment/vnpay-callback
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY
